@@ -8,6 +8,7 @@ Generated from the reviewed API snapshot. Path IDs come first, then query/body p
 | `bankAccounts.create` | `POST /api/public/v1/entities/{entityId}/bank-accounts/create` |
 | `bankAccounts.importTransactions` | `POST /api/public/v1/entities/{entityId}/bank-accounts/{bankAccountId}/import` |
 | `bankAccounts.link` | `POST /api/public/v1/entities/{entityId}/bank-accounts` |
+| `bills.createFromFile` | `POST /api/public/v1/entities/{entityId}/bills/from-file` |
 | `bills.create` | `POST /api/public/v1/entities/{entityId}/bills` |
 | `bills.del` | `DELETE /api/public/v1/entities/{entityId}/bills/{billId}` |
 | `bills.hold` | `POST /api/public/v1/entities/{entityId}/bills/{billId}/hold` |

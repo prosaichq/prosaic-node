@@ -4964,7 +4964,7 @@
     "/api/public/v1/entities/{entityId}/bank-accounts/create": {
       "post": {
         "summary": "Create an unconnected bank account for an entity",
-        "description": "Create a bank account for a client of this entity and link it to a new\naccount in the entity's chart. Use the chart account ID when posting\njournals. A later Akahu connection by the same client can attach to\nthis account when the full bank account number has a unique eligible\nmatch. Confirm the mapped code before submitting it.\n",
+        "description": "Supply a clientId for a client of this entity and a complete New Zealand\naccountNumber to create an unconnected bank account and a linked chart\naccount. Use chartAccountCode as entityAccountCode\non journal lines. A later Akahu connection by the same client can attach to\nthis account when the full bank account number has a unique eligible\nmatch. Confirm the mapped code before submitting it.\n",
         "tags": [
           "Bank Accounts"
         ],
@@ -5035,6 +5035,12 @@
                         "chartAccountId": {
                           "type": "string"
                         },
+                        "chartAccountCode": {
+                          "type": "string"
+                        },
+                        "chartAccountName": {
+                          "type": "string"
+                        },
                         "bankAccountName": {
                           "type": "string"
                         },
@@ -5053,6 +5059,8 @@
                       "required": [
                         "bankAccountId",
                         "chartAccountId",
+                        "chartAccountCode",
+                        "chartAccountName",
                         "bankAccountName",
                         "institution",
                         "accountNumber",
@@ -6149,7 +6157,7 @@
     "/api/public/v1/entities/{entityId}/bills/{billId}": {
       "get": {
         "summary": "Retrieve a supplier bill and its lines",
-        "description": "Requires workspace staff, entity view permission and the bills flag. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.",
+        "description": "Requires workspace staff and entity view permission. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.",
         "tags": [
           "Bills"
         ],
@@ -6422,7 +6430,7 @@
       },
       "patch": {
         "summary": "Edit a draft bill or change its status",
-        "description": "Send draft fields OR status alone. APPROVED posts a draft, DRAFT unapproves, VOIDED voids. Existing period locks and live-payment restrictions apply. Fields omitted are unchanged; null clears nullable fields; lines replaces all lines. Requires workspace staff, entity edit permission and the bills flag. Approval is a separate call from draft creation. Invalid JSON or mixed status/fields returns 400.",
+        "description": "Send draft fields or one status change with its action-specific fields.\nIN_REVIEW submits a complete draft for review or changes its reviewer.\nSupply reviewerId for a specific reviewer, or omit it to leave the bill\nunassigned. DRAFT sends a bill in review back with a required reason,\nor unapproves a posted bill. APPROVED posts a draft or a bill in review.\nVOIDED voids an approved bill.\n\nExisting period locks and live-payment restrictions apply. Omitted\ndraft fields stay unchanged. Null clears nullable fields, and lines\nreplaces all lines. Requires workspace staff and entity edit\npermission. Invalid JSON or mixed status and draft fields returns 400.\n",
         "tags": [
           "Bills"
         ],
@@ -6866,7 +6874,7 @@
       },
       "delete": {
         "summary": "Delete a draft supplier bill",
-        "description": "Only drafts can be deleted. Requires workspace staff, entity edit permission and the bills feature flag.",
+        "description": "Only drafts can be deleted. Requires workspace staff and entity edit permission.",
         "tags": [
           "Bills"
         ],
@@ -6937,10 +6945,164 @@
         "x-sdk-method": "del"
       }
     },
+    "/api/public/v1/entities/{entityId}/bills/from-file": {
+      "post": {
+        "summary": "Create a draft bill from a document in Files",
+        "description": "Extracts one PDF, JPEG or PNG up to 10 MB into an editable draft, or returns an existing matching bill. Never approves or pays. Requires staff access and entity create permission. Use a 60-second request timeout. FILE_PROCESSING means existing document reading is pending; retry only that unpaid readiness response. Do not automatically retry ambiguous timeouts. Review every field and warning before approval.",
+        "tags": [
+          "Bills"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entityId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fileId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fileId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "existing",
+                            "duplicate"
+                          ]
+                        },
+                        "billId": {
+                          "type": "string"
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "billId",
+                        "warnings"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "created",
+                            "existing",
+                            "duplicate"
+                          ]
+                        },
+                        "billId": {
+                          "type": "string"
+                        },
+                        "warnings": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "outcome",
+                        "billId",
+                        "warnings"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid JSON or unsupported document."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Staff access required or token entity mismatch."
+          },
+          "404": {
+            "description": "Document or entity not found, or bills disabled."
+          },
+          "409": {
+            "description": "FILE_PROCESSING (unpaid reading pending), CONVERSION_IN_PROGRESS, or FILE_ENTITY_CONFLICT. No durable bill conversion resource exists."
+          },
+          "500": {
+            "description": "Unexpected conversion failure."
+          }
+        },
+        "operationId": "bills.createFromFile",
+        "x-sdk-resource": "bills",
+        "x-sdk-method": "createFromFile"
+      }
+    },
     "/api/public/v1/entities/{entityId}/bills": {
       "get": {
         "summary": "List supplier bills for an entity",
-        "description": "Requires workspace staff access, entity view permission and the bills feature flag. Returns current payment balances and display statuses. Date filters are inclusive calendar days.",
+        "description": "Requires workspace staff access and entity view permission. Returns current payment balances and display statuses. Date filters are inclusive calendar days.",
         "tags": [
           "Bills"
         ],
@@ -7198,7 +7360,7 @@
       },
       "post": {
         "summary": "Create a draft supplier bill",
-        "description": "Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff, entity create permission and the bills flag. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.",
+        "description": "Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff and entity create permission. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.",
         "tags": [
           "Bills"
         ],
@@ -22013,7 +22175,7 @@
     "/api/public/v1/entities/{entityId}": {
       "patch": {
         "summary": "Update entity settings",
-        "description": "Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic.",
+        "description": "Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic. When setting up GST, recommend setting autoCreateGstReturns to true if registration, number, filing period and filing start date are set. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.\n",
         "tags": [
           "Entities"
         ],
@@ -22055,10 +22217,13 @@
                   "nzbn": {
                     "type": "string"
                   },
-                  "isGstRegistered": {
+                  "autoCreateGstReturns": {
                     "type": "boolean"
                   },
                   "areGstReportsAutomated": {
+                    "type": "boolean"
+                  },
+                  "isGstRegistered": {
                     "type": "boolean"
                   },
                   "gstNumber": {
@@ -22118,6 +22283,10 @@
                         },
                         "gstNumber": {
                           "type": "string",
+                          "nullable": true
+                        },
+                        "autoCreateGstReturns": {
+                          "type": "boolean",
                           "nullable": true
                         },
                         "areGstReportsAutomated": {
@@ -22427,6 +22596,7 @@
                         "createdAt",
                         "isGstRegistered",
                         "gstNumber",
+                        "autoCreateGstReturns",
                         "areGstReportsAutomated",
                         "industryCode",
                         "nzbn",
@@ -25291,6 +25461,10 @@
                             "type": "string",
                             "nullable": true
                           },
+                          "autoCreateGstReturns": {
+                            "type": "boolean",
+                            "nullable": true
+                          },
                           "areGstReportsAutomated": {
                             "type": "boolean",
                             "nullable": true
@@ -25598,6 +25772,7 @@
                           "createdAt",
                           "isGstRegistered",
                           "gstNumber",
+                          "autoCreateGstReturns",
                           "areGstReportsAutomated",
                           "industryCode",
                           "nzbn",
@@ -25676,7 +25851,7 @@
       },
       "post": {
         "summary": "Create an entity",
-        "description": "Creates a new entity in the workspace associated with the API key. Supports full entity configuration including GST settings, client assignment, and bank account linking.",
+        "description": "Creates an entity in the workspace associated with the API key. When GST registration, number, filing period and filing start date are set, recommend setting autoCreateGstReturns to true. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.\n",
         "tags": [
           "Entities"
         ],
@@ -25719,9 +25894,6 @@
                     }
                   },
                   "isGstRegistered": {
-                    "type": "boolean"
-                  },
-                  "areGstReportsAutomated": {
                     "type": "boolean"
                   },
                   "gstNumber": {
@@ -25877,6 +26049,12 @@
                   },
                   "companyNumber": {
                     "type": "string"
+                  },
+                  "autoCreateGstReturns": {
+                    "type": "boolean"
+                  },
+                  "areGstReportsAutomated": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -25928,6 +26106,10 @@
                         },
                         "gstNumber": {
                           "type": "string",
+                          "nullable": true
+                        },
+                        "autoCreateGstReturns": {
+                          "type": "boolean",
                           "nullable": true
                         },
                         "areGstReportsAutomated": {
@@ -26237,6 +26419,7 @@
                         "createdAt",
                         "isGstRegistered",
                         "gstNumber",
+                        "autoCreateGstReturns",
                         "areGstReportsAutomated",
                         "industryCode",
                         "nzbn",
@@ -29213,8 +29396,8 @@
                     "type": "string",
                     "enum": [
                       "ai",
-                      "manual",
                       "duplicate",
+                      "manual",
                       "transactions_filters",
                       "transactions_reconcile",
                       "dimension_proposal",

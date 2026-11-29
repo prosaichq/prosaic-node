@@ -36,7 +36,15 @@ execFileSync('yarn', ['install', '--mode', 'skip-build', '--no-immutable'], {
   cwd: fixture,
   stdio: 'inherit',
 });
-const exercise = `const client = new Prosaic({ apiKey: 'package-test', fetch: async () => Response.json({data:{id:'packed'}}) }); const result = await client.me.retrieve(); if (result.data.id !== 'packed') throw new Error('Packed client failed');`;
+const exercise = `const client = new Prosaic({ apiKey: 'package-test', fetch: async (input, init) => {
+  if (new URL(String(input)).pathname.endsWith('/bills/from-file')) {
+    if (init.method !== 'POST' || JSON.parse(init.body).fileId !== 'file-1') throw new Error('Packed conversion transport failed');
+    return Response.json({data:{outcome:'created',billId:'bill-1',warnings:[]}}, {status:201});
+  }
+  return Response.json({data:{id:'packed'}});
+} }); const result = await client.me.retrieve(); if (result.data.id !== 'packed') throw new Error('Packed client failed');
+const conversion = await client.bills.createFromFile('entity-1', {fileId:'file-1'}, {timeout:60000});
+if (conversion.data.outcome !== 'created' || conversion.data.billId !== 'bill-1') throw new Error('Packed conversion result failed');`;
 writeFileSync(join(fixture, 'esm.mjs'), `import Prosaic from 'prosaic-node'; ${exercise}`);
 writeFileSync(
   join(fixture, 'cjs.cjs'),
@@ -46,6 +54,15 @@ for (const file of ['esm.mjs', 'cjs.cjs'])
   execFileSync(process.execPath, [file], { cwd: fixture, stdio: 'inherit' });
 const typed = `import { Prosaic, type JournalsCreateBulkParams, type JournalsCreateParams, type EntityAccountsListResponse, type ChartsCreateParams } from 'prosaic-node'; const client = new Prosaic('test'); const p: JournalsCreateParams = { date:'2026-04-01', narration:'test', lines:[] }; void client.journals.create('e', p); const bulk: JournalsCreateBulkParams = { autoPost: false, journals: [p] }; void client.journals.createBulk('e', bulk).then(result => { result.data[0]?.id satisfies string | undefined; result.replayed satisfies boolean; }); void client.me.retrieve().then(result => result.data.id satisfies string); void client.transactions.list('e', { dateFrom: '2025-01-01', includePreConversion: 'true', reconciliationStatus: 'unreconciled', view: 'compact' }); void client.files.list('e', { search: 'statement', limit: 10 }); void client.fixedAssets.update('e', 'a', { depreciationMethod: 'diminishing_value', depreciationRate: 13, usefulLifeYears: null }).then(result => result.data.depreciationRate satisfies number | null); // @ts-expect-error unknown depreciation method\nvoid client.fixedAssets.update('e', 'a', { depreciationMethod: 'declining' });\n void client.invoices.create('e', { taxMode: 'NO_TAX', issueDate: '2026-10-21', recipientName: 'Acme', bankAccountId: 'b', bankAccountName: 'Oulton Family Trust', lines: [] }).then(result => result.data.bankAccountName satisfies string | null); void client.reportCategories.list('e').then(result => result.data.groups[0]?.allowGroupOnly satisfies boolean | undefined); void client.entityAccounts.list('e').then(result => result.data[0]?.reportGroup?.key satisfies string | undefined); const groupOnlyCategory: EntityAccountsListResponse['data'][number]['reportCategory'] = null; void groupOnlyCategory; const rows = [{ date: '2026-09-21', description: 'Fee', amount: -7 }]; void client.bankAccounts.importTransactions('e', 'b', { filename: 'statement.csv', transactions: rows }); void client.bankAccounts.createWithTransactions('e', { name: 'Business', institution: 'Bank', filename: 'statement.csv', transactions: rows }); void client.bankAccounts.link('e', { bankAccountIds: ['b'] }).then(result => result.data[0]?.entityAccount?.id satisfies string | undefined); // @ts-expect-error missing required autoPost\nvoid client.journals.createBulk('e', { journals: [] }); // @ts-expect-error missing required narration and date\nvoid client.journals.create('e', { lines: [] }); // @ts-expect-error missing required entity ID\nvoid client.reportCategories.list();\nconst chart: ChartsCreateParams = { name: 'Firm chart', includeSystemAccounts: true, accounts: [{ code: '1100', name: 'Accounts receivable', type: 'Asset', isIncluded: true }] }; void client.charts.create(chart); void client.charts.update('c', { includeSystemAccounts: true, accounts: [{ code: '1100', isIncluded: true }] }); void client.charts.listAccounts('c').then(result => result.data[0]?.systemRole satisfies string | null | undefined); // @ts-expect-error missing required name and institution\nvoid client.bankAccounts.createWithTransactions('e', { filename: 'statement.csv', transactions: rows }); // @ts-expect-error missing required bankAccountIds\nvoid client.bankAccounts.link('e', {});`;
 const billTypes = `
+void client.bills.createFromFile('e', { fileId: 'f' }, { timeout: 60000 }).then(({data}) => {
+  data.outcome satisfies 'created' | 'existing' | 'duplicate';
+  data.billId satisfies string;
+  data.warnings satisfies string[];
+});
+// @ts-expect-error missing required fileId
+void client.bills.createFromFile('e', {});
+// @ts-expect-error entity ID is required
+void client.bills.createFromFile({ fileId: 'f' });
 void client.bills.create('e', { issueDate: '2026-11-24', fileId: 'f' }).then(result => result.data.fileId satisfies string | null);
 void client.bills.update('e', 'b', { status: 'APPROVED' });
 void client.bills.list('e', { displayStatuses: 'OVERDUE', pageSize: 25 }).then(result => result.data[0]?.amountDue satisfies string | null | undefined);

@@ -48,6 +48,8 @@ export type BillsListResponse = operations["bills.list"]['responses'][200]['cont
 export type BillsListParams = NonNullable<operations["bills.list"]['parameters']['query']>;
 export type BillsCreateResponse = operations["bills.create"]['responses'][201]['content']['application/json'];
 export type BillsCreateParams = operations["bills.create"]['requestBody']['content']['application/json'];
+export type BillsCreateFromFileResponse = operations["bills.createFromFile"]['responses'][200]['content']['application/json'] | operations["bills.createFromFile"]['responses'][201]['content']['application/json'];
+export type BillsCreateFromFileParams = operations["bills.createFromFile"]['requestBody']['content']['application/json'];
 export type BillsDelResponse = operations["bills.del"]['responses'][200]['content']['application/json'];
 export type BillsRetrieveResponse = operations["bills.retrieve"]['responses'][200]['content']['application/json'];
 export type BillsUpdateResponse = operations["bills.update"]['responses'][200]['content']['application/json'];
@@ -476,7 +478,8 @@ export class EntitiesResource {
 
   /**
    * Create an entity
-   * Creates a new entity in the workspace associated with the API key. Supports full entity configuration including GST settings, client assignment, and bank account linking.
+   * Creates an entity in the workspace associated with the API key. When GST registration, number, filing period and filing start date are set, recommend setting autoCreateGstReturns to true. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
+   *
    */
   create(params: EntitiesCreateParams, options: RequestOptions = {}): APIPromise<EntitiesCreateResponse> {
     return new APIPromise(this.transport.request<EntitiesCreateResponse>("POST", `/api/public/v1/entities`, { body: params }, options));
@@ -492,7 +495,8 @@ export class EntitiesResource {
 
   /**
    * Update entity settings
-   * Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic.
+   * Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic. When setting up GST, recommend setting autoCreateGstReturns to true if registration, number, filing period and filing start date are set. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
+   *
    */
   update(entityId: string, params: EntitiesUpdateParams = {}, options: RequestOptions = {}): APIPromise<EntitiesUpdateResponse> {
     return new APIPromise(this.transport.request<EntitiesUpdateResponse>("PATCH", `/api/public/v1/entities/${pathParam(entityId)}`, { body: params }, options));
@@ -519,9 +523,10 @@ export class BankAccountsResource {
 
   /**
    * Create an unconnected bank account for an entity
-   * Create a bank account for a client of this entity and link it to a new
-   * account in the entity's chart. Use the chart account ID when posting
-   * journals. A later Akahu connection by the same client can attach to
+   * Supply a clientId for a client of this entity and a complete New Zealand
+   * accountNumber to create an unconnected bank account and a linked chart
+   * account. Use chartAccountCode as entityAccountCode
+   * on journal lines. A later Akahu connection by the same client can attach to
    * this account when the full bank account number has a unique eligible
    * match. Confirm the mapped code before submitting it.
    *
@@ -573,7 +578,7 @@ export class BillsResource {
   constructor(private readonly transport: Transport) {}
   /**
    * List supplier bills for an entity
-   * Requires workspace staff access, entity view permission and the bills feature flag. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
+   * Requires workspace staff access and entity view permission. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
    */
   list(entityId: string, params: BillsListParams = {}, options: RequestOptions = {}): APIListPromise<BillsListResponse> {
     return new APIListPromise(this.transport.request<BillsListResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/bills`, { query: params }, options), (page) => this.transport.request<BillsListResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/bills`, { query: { ...params, page } }, options));
@@ -581,15 +586,23 @@ export class BillsResource {
 
   /**
    * Create a draft supplier bill
-   * Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff, entity create permission and the bills flag. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
+   * Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff and entity create permission. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
    */
   create(entityId: string, params: BillsCreateParams, options: RequestOptions = {}): APIPromise<BillsCreateResponse> {
     return new APIPromise(this.transport.request<BillsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/bills`, { body: params }, options));
   }
 
   /**
+   * Create a draft bill from a document in Files
+   * Extracts one PDF, JPEG or PNG up to 10 MB into an editable draft, or returns an existing matching bill. Never approves or pays. Requires staff access and entity create permission. Use a 60-second request timeout. FILE_PROCESSING means existing document reading is pending; retry only that unpaid readiness response. Do not automatically retry ambiguous timeouts. Review every field and warning before approval.
+   */
+  createFromFile(entityId: string, params: BillsCreateFromFileParams, options: RequestOptions = {}): APIPromise<BillsCreateFromFileResponse> {
+    return new APIPromise(this.transport.request<BillsCreateFromFileResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/bills/from-file`, { body: params }, options));
+  }
+
+  /**
    * Delete a draft supplier bill
-   * Only drafts can be deleted. Requires workspace staff, entity edit permission and the bills feature flag.
+   * Only drafts can be deleted. Requires workspace staff and entity edit permission.
    */
   del(entityId: string, billId: string, options: RequestOptions = {}): APIPromise<BillsDelResponse> {
     return new APIPromise(this.transport.request<BillsDelResponse>("DELETE", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}`, {}, options));
@@ -597,7 +610,7 @@ export class BillsResource {
 
   /**
    * Retrieve a supplier bill and its lines
-   * Requires workspace staff, entity view permission and the bills flag. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
+   * Requires workspace staff and entity view permission. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
    */
   retrieve(entityId: string, billId: string, options: RequestOptions = {}): APIPromise<BillsRetrieveResponse> {
     return new APIPromise(this.transport.request<BillsRetrieveResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}`, {}, options));
@@ -605,7 +618,18 @@ export class BillsResource {
 
   /**
    * Edit a draft bill or change its status
-   * Send draft fields OR status alone. APPROVED posts a draft, DRAFT unapproves, VOIDED voids. Existing period locks and live-payment restrictions apply. Fields omitted are unchanged; null clears nullable fields; lines replaces all lines. Requires workspace staff, entity edit permission and the bills flag. Approval is a separate call from draft creation. Invalid JSON or mixed status/fields returns 400.
+   * Send draft fields or one status change with its action-specific fields.
+   * IN_REVIEW submits a complete draft for review or changes its reviewer.
+   * Supply reviewerId for a specific reviewer, or omit it to leave the bill
+   * unassigned. DRAFT sends a bill in review back with a required reason,
+   * or unapproves a posted bill. APPROVED posts a draft or a bill in review.
+   * VOIDED voids an approved bill.
+   *
+   * Existing period locks and live-payment restrictions apply. Omitted
+   * draft fields stay unchanged. Null clears nullable fields, and lines
+   * replaces all lines. Requires workspace staff and entity edit
+   * permission. Invalid JSON or mixed status and draft fields returns 400.
+   *
    */
   update(entityId: string, billId: string, params: BillsUpdateParams, options: RequestOptions = {}): APIPromise<BillsUpdateResponse> {
     return new APIPromise(this.transport.request<BillsUpdateResponse>("PATCH", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}`, { body: params }, options));

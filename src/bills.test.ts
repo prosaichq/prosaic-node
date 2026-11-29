@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import Prosaic from './index.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import Prosaic, { TimeoutError } from './index.js';
 
 describe('supplier bills', () => {
   it('creates an attached draft, reads it back and approves it in a separate request', async () => {
@@ -227,5 +227,85 @@ describe('supplier bill review', () => {
       { method: 'PATCH', body: { status: 'IN_REVIEW', reviewerId: 'user-2' } },
       { method: 'PATCH', body: { status: 'DRAFT', reason: 'Freight belongs in Direct Costs' } },
     ]);
+  });
+});
+
+describe('supplier bill from Files', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    { outcome: 'created', status: 201 },
+    { outcome: 'existing', status: 200 },
+    { outcome: 'duplicate', status: 200 },
+  ] as const)(
+    'preserves the $outcome completion envelope from HTTP $status',
+    async ({ outcome, status }) => {
+      const payload = { data: { outcome, billId: 'bill-1', warnings: ['totals_discrepancy'] } };
+      const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+        expect(new URL(String(input)).pathname).toBe(
+          '/api/public/v1/entities/entity%2Fid/bills/from-file',
+        );
+        expect(init?.method).toBe('POST');
+        expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-key');
+        expect(JSON.parse(String(init?.body))).toEqual({ fileId: 'file-1' });
+        return Response.json(payload, { status });
+      });
+      const client = new Prosaic('test-key', { fetch: fetcher });
+      const result = await client.bills
+        .createFromFile('entity/id', { fileId: 'file-1' }, { timeout: 60000 })
+        .withResponse();
+      expect(result.data).toEqual(payload);
+      expect(result.response.status).toBe(status);
+      expect(fetcher).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('exposes unpaid readiness without retrying until the caller explicitly resubmits', async () => {
+    const payload = { data: { outcome: 'created', billId: 'bill-1', warnings: [] } };
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: 'Document reading pending', code: 'FILE_PROCESSING' },
+          { status: 409 },
+        ),
+      )
+      .mockResolvedValueOnce(Response.json(payload, { status: 201 }));
+    const client = new Prosaic('test-key', { fetch: fetcher, maxNetworkRetries: 2 });
+    await expect(
+      client.bills.createFromFile('entity-1', { fileId: 'file-1' }, { timeout: 60000 }),
+    ).rejects.toMatchObject({ status: 409, code: 'FILE_PROCESSING' });
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(
+      await client.bills.createFromFile('entity-1', { fileId: 'file-1' }, { timeout: 60000 }),
+    ).toEqual(payload);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('honors the explicit sixty-second deadline without replaying an ambiguous conversion', async () => {
+    vi.useFakeTimers();
+    const fetcher = vi.fn<typeof fetch>(
+      async (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), {
+            once: true,
+          });
+        }),
+    );
+    const client = new Prosaic('test-key', { fetch: fetcher, maxNetworkRetries: 2 });
+    let failure: unknown;
+    void client.bills
+      .createFromFile('entity-1', { fileId: 'file-1' }, { timeout: 60000 })
+      .catch((error: unknown) => {
+        failure = error;
+      });
+    await vi.advanceTimersByTimeAsync(59999);
+    expect(failure).toBeUndefined();
+    expect(fetcher).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(failure).toBeInstanceOf(TimeoutError);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 });

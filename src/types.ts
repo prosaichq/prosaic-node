@@ -352,9 +352,10 @@ export interface paths {
         put?: never;
         /**
          * Create an unconnected bank account for an entity
-         * @description Create a bank account for a client of this entity and link it to a new
-         *     account in the entity's chart. Use the chart account ID when posting
-         *     journals. A later Akahu connection by the same client can attach to
+         * @description Supply a clientId for a client of this entity and a complete New Zealand
+         *     accountNumber to create an unconnected bank account and a linked chart
+         *     account. Use chartAccountCode as entityAccountCode
+         *     on journal lines. A later Akahu connection by the same client can attach to
          *     this account when the full bank account number has a unique eligible
          *     match. Confirm the mapped code before submitting it.
          */
@@ -456,23 +457,53 @@ export interface paths {
         };
         /**
          * Retrieve a supplier bill and its lines
-         * @description Requires workspace staff, entity view permission and the bills flag. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
+         * @description Requires workspace staff and entity view permission. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
          */
         get: operations["bills.retrieve"];
         put?: never;
         post?: never;
         /**
          * Delete a draft supplier bill
-         * @description Only drafts can be deleted. Requires workspace staff, entity edit permission and the bills feature flag.
+         * @description Only drafts can be deleted. Requires workspace staff and entity edit permission.
          */
         delete: operations["bills.del"];
         options?: never;
         head?: never;
         /**
          * Edit a draft bill or change its status
-         * @description Send draft fields OR status alone. APPROVED posts a draft, DRAFT unapproves, VOIDED voids. Existing period locks and live-payment restrictions apply. Fields omitted are unchanged; null clears nullable fields; lines replaces all lines. Requires workspace staff, entity edit permission and the bills flag. Approval is a separate call from draft creation. Invalid JSON or mixed status/fields returns 400.
+         * @description Send draft fields or one status change with its action-specific fields.
+         *     IN_REVIEW submits a complete draft for review or changes its reviewer.
+         *     Supply reviewerId for a specific reviewer, or omit it to leave the bill
+         *     unassigned. DRAFT sends a bill in review back with a required reason,
+         *     or unapproves a posted bill. APPROVED posts a draft or a bill in review.
+         *     VOIDED voids an approved bill.
+         *
+         *     Existing period locks and live-payment restrictions apply. Omitted
+         *     draft fields stay unchanged. Null clears nullable fields, and lines
+         *     replaces all lines. Requires workspace staff and entity edit
+         *     permission. Invalid JSON or mixed status and draft fields returns 400.
          */
         patch: operations["bills.update"];
+        trace?: never;
+    };
+    "/api/public/v1/entities/{entityId}/bills/from-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a draft bill from a document in Files
+         * @description Extracts one PDF, JPEG or PNG up to 10 MB into an editable draft, or returns an existing matching bill. Never approves or pays. Requires staff access and entity create permission. Use a 60-second request timeout. FILE_PROCESSING means existing document reading is pending; retry only that unpaid readiness response. Do not automatically retry ambiguous timeouts. Review every field and warning before approval.
+         */
+        post: operations["bills.createFromFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/public/v1/entities/{entityId}/bills": {
@@ -484,13 +515,13 @@ export interface paths {
         };
         /**
          * List supplier bills for an entity
-         * @description Requires workspace staff access, entity view permission and the bills feature flag. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
+         * @description Requires workspace staff access and entity view permission. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
          */
         get: operations["bills.list"];
         put?: never;
         /**
          * Create a draft supplier bill
-         * @description Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff, entity create permission and the bills flag. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
+         * @description Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff and entity create permission. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
          */
         post: operations["bills.create"];
         delete?: never;
@@ -1384,7 +1415,7 @@ export interface paths {
         head?: never;
         /**
          * Update entity settings
-         * @description Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic.
+         * @description Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic. When setting up GST, recommend setting autoCreateGstReturns to true if registration, number, filing period and filing start date are set. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
          */
         patch: operations["entities.update"];
         trace?: never;
@@ -1592,7 +1623,7 @@ export interface paths {
         put?: never;
         /**
          * Create an entity
-         * @description Creates a new entity in the workspace associated with the API key. Supports full entity configuration including GST settings, client assignment, and bank account linking.
+         * @description Creates an entity in the workspace associated with the API key. When GST registration, number, filing period and filing start date are set, recommend setting autoCreateGstReturns to true. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
          */
         post: operations["entities.create"];
         delete?: never;
@@ -3915,6 +3946,8 @@ export interface operations {
                         data: {
                             bankAccountId: string;
                             chartAccountId: string;
+                            chartAccountCode: string;
+                            chartAccountName: string;
                             bankAccountName: string;
                             institution: string | null;
                             accountNumber: string;
@@ -4706,6 +4739,99 @@ export interface operations {
                 content?: never;
             };
             /** @description Unexpected bill update failure. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "bills.createFromFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    fileId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            outcome: "created" | "existing" | "duplicate";
+                            billId: string;
+                            warnings: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {string} */
+                            outcome: "created" | "existing" | "duplicate";
+                            billId: string;
+                            warnings: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Invalid JSON or unsupported document. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Staff access required or token entity mismatch. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Document or entity not found, or bills disabled. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description FILE_PROCESSING (unpaid reading pending), CONVERSION_IN_PROGRESS, or FILE_ENTITY_CONFLICT. No durable bill conversion resource exists. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unexpected conversion failure. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -10417,8 +10543,9 @@ export interface operations {
                     gstFilingStartDate?: string;
                     industryCode?: string;
                     nzbn?: string;
-                    isGstRegistered?: boolean;
+                    autoCreateGstReturns?: boolean;
                     areGstReportsAutomated?: boolean;
+                    isGstRegistered?: boolean;
                     gstNumber?: string;
                     /** @enum {string} */
                     gstPeriod?: "2" | "1" | "3" | "6" | "12";
@@ -10443,6 +10570,7 @@ export interface operations {
                             createdAt: string;
                             isGstRegistered: boolean | null;
                             gstNumber: string | null;
+                            autoCreateGstReturns: boolean | null;
                             areGstReportsAutomated: boolean | null;
                             industryCode: string | null;
                             nzbn: string | null;
@@ -11463,6 +11591,7 @@ export interface operations {
                             createdAt: string;
                             isGstRegistered: boolean | null;
                             gstNumber: string | null;
+                            autoCreateGstReturns: boolean | null;
                             areGstReportsAutomated: boolean | null;
                             industryCode: string | null;
                             nzbn: string | null;
@@ -11583,7 +11712,6 @@ export interface operations {
                     industryCode: string;
                     workspaceDimensionIds?: string[];
                     isGstRegistered?: boolean;
-                    areGstReportsAutomated?: boolean;
                     gstNumber?: string;
                     irdNumber?: string;
                     /** @enum {string} */
@@ -11621,6 +11749,8 @@ export interface operations {
                     entityStatus?: string;
                     entityTypeDescription?: string;
                     companyNumber?: string;
+                    autoCreateGstReturns?: boolean;
+                    areGstReportsAutomated?: boolean;
                 };
             };
         };
@@ -11642,6 +11772,7 @@ export interface operations {
                             createdAt: string;
                             isGstRegistered: boolean | null;
                             gstNumber: string | null;
+                            autoCreateGstReturns: boolean | null;
                             areGstReportsAutomated: boolean | null;
                             industryCode: string | null;
                             nzbn: string | null;
@@ -13005,7 +13136,7 @@ export interface operations {
                     /** @enum {string} */
                     targetType?: "bank_transaction";
                     /** @enum {string} */
-                    source?: "ai" | "manual" | "duplicate" | "transactions_filters" | "transactions_reconcile" | "dimension_proposal" | "demo_seed";
+                    source?: "ai" | "duplicate" | "manual" | "transactions_filters" | "transactions_reconcile" | "dimension_proposal" | "demo_seed";
                 };
             };
         };

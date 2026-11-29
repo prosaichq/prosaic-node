@@ -135,6 +135,23 @@ await prosaic.invoices.update('YOUR_ENTITY_ID', draft.id, { status: 'FINALISED' 
 
 `invoices.update()` accepts partial content **or** a lifecycle action: `FINALISED`, `DRAFT` (revert), or `VOIDED`. Supply `invoiceNumber` with finalisation to confirm a number already reviewed. A stale number returns `INVOICE_NUMBER_CHANGED`; review the new value before resubmitting. Omitted content fields stay unchanged, null clears nullable fields, and `lines` replaces all lines. `invoices.del()` deletes drafts only. Voiding leaves payments matched unless `unmatchPayments: true` is explicitly supplied. Existing period locks and payment protections still apply; these writes require staff and the appropriate entity permission. See the [invoice lifecycle example](examples/invoice-lifecycle.ts).
 
+### Create a draft bill from an uploaded file
+
+Use an existing file ID from `files.upload()` or `files.list()`. The document must be a PDF, JPEG or PNG up to 10 MB and belong to the selected entity.
+
+```ts
+const { data: conversion } = await prosaic.bills.createFromFile(
+  'YOUR_ENTITY_ID',
+  { fileId: 'YOUR_UPLOADED_FILE_ID' },
+  { timeout: 60_000 },
+);
+console.log(conversion.outcome, conversion.billId, conversion.warnings);
+```
+
+`created` identifies a new draft; `existing` or `duplicate` identifies an existing bill. Review the document, every extracted field and all warnings before approving anything. Conversion never approves or pays a bill. See the [typed conversion example](examples/bill-from-file.ts).
+
+`409 FILE_PROCESSING` means the file's existing reading operation is still pending and no conversion charge was incurred. Keep the same file ID and retry only that readiness response deliberately after reading finishes. Other conflicts and ambiguous timeouts require checking the result before another attempt; another conversion may incur a charge. The SDK never retries this POST automatically. Keep the explicit 60-second request timeout.
+
 ## Authentication and workspaces
 
 Keep API keys and confidential-client secrets on your server, outside browser bundles and source control. API keys and OAuth access tokens are sent as Bearer credentials.
@@ -242,7 +259,7 @@ Retries respect `Retry-After` within the request deadline. **Writes and OAuth to
 
 ## API coverage
 
-This alpha includes 103 operations across 28 resource groups, generated from the checked-in [API contract](openapi/prosaic.json).
+This alpha includes 104 operations across 28 resource groups, generated from the checked-in [API contract](openapi/prosaic.json).
 
 | Area                         | Resources                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------ |
