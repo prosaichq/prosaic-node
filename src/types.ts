@@ -352,9 +352,10 @@ export interface paths {
         put?: never;
         /**
          * Create an unconnected bank account for an entity
-         * @description Create a bank account for a client of this entity and link it to a new
-         *     account in the entity's chart. Use the chart account ID when posting
-         *     journals. A later Akahu connection by the same client can attach to
+         * @description Supply a clientId for a client of this entity and a complete New Zealand
+         *     accountNumber to create an unconnected bank account and a linked chart
+         *     account. Use chartAccountCode as entityAccountCode
+         *     on journal lines. A later Akahu connection by the same client can attach to
          *     this account when the full bank account number has a unique eligible
          *     match. Confirm the mapped code before submitting it.
          */
@@ -456,21 +457,31 @@ export interface paths {
         };
         /**
          * Retrieve a supplier bill and its lines
-         * @description Requires workspace staff, entity view permission and the bills flag. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
+         * @description Requires workspace staff and entity view permission. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
          */
         get: operations["bills.retrieve"];
         put?: never;
         post?: never;
         /**
          * Delete a draft supplier bill
-         * @description Only drafts can be deleted. Requires workspace staff, entity edit permission and the bills feature flag.
+         * @description Only drafts can be deleted. Requires workspace staff and entity edit permission.
          */
         delete: operations["bills.del"];
         options?: never;
         head?: never;
         /**
          * Edit a draft bill or change its status
-         * @description Send draft fields OR status alone. APPROVED posts a draft, DRAFT unapproves, VOIDED voids. Existing period locks and live-payment restrictions apply. Fields omitted are unchanged; null clears nullable fields; lines replaces all lines. Requires workspace staff, entity edit permission and the bills flag. Approval is a separate call from draft creation. Invalid JSON or mixed status/fields returns 400.
+         * @description Send draft fields or one status change with its action-specific fields.
+         *     IN_REVIEW submits a complete draft for review or changes its reviewer.
+         *     Supply reviewerId for a specific reviewer, or omit it to leave the bill
+         *     unassigned. DRAFT sends a bill in review back with a required reason,
+         *     or unapproves a posted bill. APPROVED posts a draft or a bill in review.
+         *     VOIDED voids an approved bill.
+         *
+         *     Existing period locks and live-payment restrictions apply. Omitted
+         *     draft fields stay unchanged. Null clears nullable fields, and lines
+         *     replaces all lines. Requires workspace staff and entity edit
+         *     permission. Invalid JSON or mixed status and draft fields returns 400.
          */
         patch: operations["bills.update"];
         trace?: never;
@@ -484,13 +495,13 @@ export interface paths {
         };
         /**
          * List supplier bills for an entity
-         * @description Requires workspace staff access, entity view permission and the bills feature flag. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
+         * @description Requires workspace staff access and entity view permission. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
          */
         get: operations["bills.list"];
         put?: never;
         /**
          * Create a draft supplier bill
-         * @description Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff, entity create permission and the bills flag. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
+         * @description Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff and entity create permission. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
          */
         post: operations["bills.create"];
         delete?: never;
@@ -895,13 +906,14 @@ export interface paths {
          *     Each row comes back as `created`, `exists` or `error`, with the field at
          *     fault named on anything refused.
          *     A row whose `assetNumber` is already on the entity is reported as
-         *     `exists` with that asset's ID rather than as an error, so retrying a
-         *     call that timed out cannot create an asset twice.
+         *     `exists` with that asset's ID, so retrying a call that timed out cannot
+         *     create an asset twice. Both `created` and `exists` return the saved
+         *     asset's values and current book value as reported by the fixed asset list.
          *
-         *     Assets are created as drafts and no journal is posted, so a register
-         *     that came out wrong can be read back, deleted with
-         *     `DELETE /fixed-assets/{assetId}` and imported again. Activate them with
-         *     `POST /fixed-assets/activate` once the register reads correctly.
+         *     Assets are created as drafts and the import posts no journal. Verify
+         *     the saved values before calling `POST /fixed-assets/activate`.
+         *     Correct a draft with `PATCH /fixed-assets/{assetId}` or remove it with
+         *     `DELETE /fixed-assets/{assetId}`.
          *
          *     Opening accumulated depreciation never posts a journal — the
          *     depreciation it represents is already in the ledger. For the same
@@ -1384,7 +1396,7 @@ export interface paths {
         head?: never;
         /**
          * Update entity settings
-         * @description Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic.
+         * @description Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic. When setting up GST, recommend setting autoCreateGstReturns to true if registration, number, filing period and filing start date are set. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
          */
         patch: operations["entities.update"];
         trace?: never;
@@ -1448,6 +1460,16 @@ export interface paths {
          *     - Each assignment line requires a valid `taxCode` from the entity's tax rates
          *     - Generated tax lines are automatically created and linked to parent lines
          *     - Use the entity's `defaultTaxAccountId` (GST account) for tax collection/payment
+         *
+         *     ## Settling an Invoice
+         *
+         *     Send `invoiceId` instead of `assignment` to record the transaction as a payment of a
+         *     finalised invoice. The invoice governs the coding, and the payment is allocated to it:
+         *     - A payment smaller than what is owing leaves the invoice open with the rest still owing;
+         *       a later payment can name the same invoice.
+         *     - A payment that covers what is owing marks the invoice paid.
+         *     - A payment larger than what is owing marks it paid and keeps the excess as the
+         *       customer's credit.
          */
         post: operations["transactions.reconcile"];
         delete?: never;
@@ -1592,7 +1614,7 @@ export interface paths {
         put?: never;
         /**
          * Create an entity
-         * @description Creates a new entity in the workspace associated with the API key. Supports full entity configuration including GST settings, client assignment, and bank account linking.
+         * @description Creates an entity in the workspace associated with the API key. When GST registration, number, filing period and filing start date are set, recommend setting autoCreateGstReturns to true. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
          */
         post: operations["entities.create"];
         delete?: never;
@@ -1694,8 +1716,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Search New Zealand business industry codes
-         * @description Search by full or partial catalogue code, or by words describing the business activity. Returns up to 50 matches.
+         * Search business industry codes
+         * @description Search NZ BIC codes or AU ANZSIC 2006 classes according to the authenticated workspace country. Search by code or activity words. Returns up to 50 matches.
          */
         get: operations["industryCodes.search"];
         put?: never;
@@ -3078,6 +3100,14 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            balance: {
+                                current: string;
+                                available: string | null;
+                                limit: string | null;
+                                currency: string;
+                                overdrawn: boolean | null;
+                                asAt: string | null;
+                            } | null;
                             id: string;
                             entityId: string | null;
                             externalId: string;
@@ -3915,6 +3945,8 @@ export interface operations {
                         data: {
                             bankAccountId: string;
                             chartAccountId: string;
+                            chartAccountCode: string;
+                            chartAccountName: string;
                             bankAccountName: string;
                             institution: string | null;
                             accountNumber: string;
@@ -5271,7 +5303,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Parent account must be restored first, or restoring would conflict with an assigned system role (SYSTEM_ACCOUNT_CONFLICT). */
+            /** @description The parent account must be restored first, the account code is already in use, or restoring would conflict with an assigned system role (SYSTEM_ACCOUNT_CONFLICT). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7260,6 +7292,20 @@ export interface operations {
                                     message: string;
                                 }[];
                                 warnings: string[];
+                                assetName?: string;
+                                assetStatus?: string;
+                                purchaseDate?: string | null;
+                                startDate?: string | null;
+                                purchasePrice?: number | null;
+                                initialAccumulatedDepreciation?: number | null;
+                                bookValue?: number | null;
+                                depreciationMethod?: string | null;
+                                usefulLifeYears?: number | null;
+                                depreciationRate?: number | null;
+                                assetType?: {
+                                    id: string;
+                                    name: string;
+                                } | null;
                             }[];
                         };
                         meta?: {
@@ -10417,8 +10463,9 @@ export interface operations {
                     gstFilingStartDate?: string;
                     industryCode?: string;
                     nzbn?: string;
-                    isGstRegistered?: boolean;
+                    autoCreateGstReturns?: boolean;
                     areGstReportsAutomated?: boolean;
+                    isGstRegistered?: boolean;
                     gstNumber?: string;
                     /** @enum {string} */
                     gstPeriod?: "2" | "1" | "3" | "6" | "12";
@@ -10443,6 +10490,7 @@ export interface operations {
                             createdAt: string;
                             isGstRegistered: boolean | null;
                             gstNumber: string | null;
+                            autoCreateGstReturns: boolean | null;
                             areGstReportsAutomated: boolean | null;
                             industryCode: string | null;
                             nzbn: string | null;
@@ -10578,7 +10626,11 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    assignment: {
+                    narration?: string;
+                    /** @enum {string} */
+                    taxMode?: "TAX_EXCLUSIVE" | "TAX_INCLUSIVE" | "NO_TAX";
+                    fileIds?: string[];
+                    assignment?: {
                         code: string;
                         name: string;
                         taxCode: string;
@@ -10587,10 +10639,7 @@ export interface operations {
                         description?: string;
                         dimensionOptionIds?: string[];
                     }[];
-                    narration?: string;
-                    /** @enum {string} */
-                    taxMode?: "TAX_EXCLUSIVE" | "TAX_INCLUSIVE" | "NO_TAX";
-                    fileIds?: string[];
+                    invoiceId?: string;
                 };
             };
         };
@@ -10612,7 +10661,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - validation error or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
+            /** @description Bad request - validation error, missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION), or an invoice that cannot take this payment (ASSIGNMENT_WITH_INVOICE, INVOICE_NOT_RECONCILABLE, INVOICE_PAYMENT_REJECTED). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11463,6 +11512,7 @@ export interface operations {
                             createdAt: string;
                             isGstRegistered: boolean | null;
                             gstNumber: string | null;
+                            autoCreateGstReturns: boolean | null;
                             areGstReportsAutomated: boolean | null;
                             industryCode: string | null;
                             nzbn: string | null;
@@ -11583,7 +11633,6 @@ export interface operations {
                     industryCode: string;
                     workspaceDimensionIds?: string[];
                     isGstRegistered?: boolean;
-                    areGstReportsAutomated?: boolean;
                     gstNumber?: string;
                     irdNumber?: string;
                     /** @enum {string} */
@@ -11621,6 +11670,8 @@ export interface operations {
                     entityStatus?: string;
                     entityTypeDescription?: string;
                     companyNumber?: string;
+                    autoCreateGstReturns?: boolean;
+                    areGstReportsAutomated?: boolean;
                 };
             };
         };
@@ -11642,6 +11693,7 @@ export interface operations {
                             createdAt: string;
                             isGstRegistered: boolean | null;
                             gstNumber: string | null;
+                            autoCreateGstReturns: boolean | null;
                             areGstReportsAutomated: boolean | null;
                             industryCode: string | null;
                             nzbn: string | null;
@@ -12056,6 +12108,13 @@ export interface operations {
             };
             /** @description Workspace access required */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13682,7 +13741,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - validation error */
+            /** @description Bad request - validation error, or an invoice that cannot take a payment (ASSIGNMENT_WITH_INVOICE, INVOICE_NOT_RECONCILABLE, INVOICE_PAYMENT_REJECTED) */
             400: {
                 headers: {
                     [name: string]: unknown;
