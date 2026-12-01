@@ -1,5 +1,8 @@
 import type Prosaic from '../src/index.js';
 import type {
+  TransactionsReconcileBulkParams,
+  TransactionsReconcileParams,
+  TransactionsReconcileResponse,
   InvoicesCreateDraftParams,
   InvoicesUpdateParams,
   InvoicesUpdateResponse,
@@ -28,6 +31,31 @@ export async function finaliseReviewedInvoice(
   });
 }
 
+/**
+ * Record a bank receipt as a payment of a finalised invoice. Send the invoice instead of an
+ * assignment: the invoice codes the journal. A part payment leaves the rest owing, a full one
+ * marks the invoice paid, and an overpayment keeps the excess as the customer's credit.
+ */
+export async function settleInvoiceFromReceipt(
+  client: Prosaic,
+  entityId: string,
+  transactionId: string,
+  invoiceId: string,
+): Promise<TransactionsReconcileResponse> {
+  const params: TransactionsReconcileParams = { invoiceId };
+  return client.transactions.reconcile(entityId, transactionId, params);
+}
+
+// The bulk call only queues the work: re-read the invoice to confirm the payment was recorded.
+const bulkInvoicePayment: TransactionsReconcileBulkParams = {
+  updates: [
+    {
+      id: '00000000-0000-4000-8000-000000000001',
+      invoiceId: '00000000-0000-4000-8000-000000000002',
+    },
+  ],
+};
+
 const draft: InvoicesCreateDraftParams = { taxMode: 'TAX_INCLUSIVE', issueDate: '2026-11-25' };
 const edit: InvoicesUpdateParams = { contactId: null, recipientEmails: [], notes: null, lines: [] };
 const revert: InvoicesUpdateParams = { status: 'DRAFT' };
@@ -37,4 +65,4 @@ const voidAndUnmatch: InvoicesUpdateParams = { status: 'VOIDED', unmatchPayments
 const missingDate: InvoicesCreateDraftParams = { taxMode: 'NO_TAX' };
 // @ts-expect-error A posted invoice is settled by payments, not a status-only shortcut.
 const invalidStatus: InvoicesUpdateParams = { status: 'PAID' };
-void [draft, edit, revert, voidAndUnmatch, missingDate, invalidStatus];
+void [bulkInvoicePayment, draft, edit, revert, voidAndUnmatch, missingDate, invalidStatus];

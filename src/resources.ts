@@ -476,7 +476,8 @@ export class EntitiesResource {
 
   /**
    * Create an entity
-   * Creates a new entity in the workspace associated with the API key. Supports full entity configuration including GST settings, client assignment, and bank account linking.
+   * Creates an entity in the workspace associated with the API key. When GST registration, number, filing period and filing start date are set, recommend setting autoCreateGstReturns to true. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
+   *
    */
   create(params: EntitiesCreateParams, options: RequestOptions = {}): APIPromise<EntitiesCreateResponse> {
     return new APIPromise(this.transport.request<EntitiesCreateResponse>("POST", `/api/public/v1/entities`, { body: params }, options));
@@ -492,7 +493,8 @@ export class EntitiesResource {
 
   /**
    * Update entity settings
-   * Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic.
+   * Changes only the supplied settings. Changing the conversion date adjusts the start of bank activity shown in Prosaic. When setting up GST, recommend setting autoCreateGstReturns to true if registration, number, filing period and filing start date are set. Ask the user to confirm before enabling automatic draft creation. The API accepts areGstReportsAutomated as a deprecated alias.
+   *
    */
   update(entityId: string, params: EntitiesUpdateParams = {}, options: RequestOptions = {}): APIPromise<EntitiesUpdateResponse> {
     return new APIPromise(this.transport.request<EntitiesUpdateResponse>("PATCH", `/api/public/v1/entities/${pathParam(entityId)}`, { body: params }, options));
@@ -519,9 +521,10 @@ export class BankAccountsResource {
 
   /**
    * Create an unconnected bank account for an entity
-   * Create a bank account for a client of this entity and link it to a new
-   * account in the entity's chart. Use the chart account ID when posting
-   * journals. A later Akahu connection by the same client can attach to
+   * Supply a clientId for a client of this entity and a complete New Zealand
+   * accountNumber to create an unconnected bank account and a linked chart
+   * account. Use chartAccountCode as entityAccountCode
+   * on journal lines. A later Akahu connection by the same client can attach to
    * this account when the full bank account number has a unique eligible
    * match. Confirm the mapped code before submitting it.
    *
@@ -573,7 +576,7 @@ export class BillsResource {
   constructor(private readonly transport: Transport) {}
   /**
    * List supplier bills for an entity
-   * Requires workspace staff access, entity view permission and the bills feature flag. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
+   * Requires workspace staff access and entity view permission. Returns current payment balances and display statuses. Date filters are inclusive calendar days.
    */
   list(entityId: string, params: BillsListParams = {}, options: RequestOptions = {}): APIListPromise<BillsListResponse> {
     return new APIListPromise(this.transport.request<BillsListResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/bills`, { query: params }, options), (page) => this.transport.request<BillsListResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/bills`, { query: { ...params, page } }, options));
@@ -581,7 +584,7 @@ export class BillsResource {
 
   /**
    * Create a draft supplier bill
-   * Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff, entity create permission and the bills flag. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
+   * Creates DRAFT only. Upload one document using files.upload and pass its fileId. The document must belong to this entity. Approve separately with PATCH status APPROVED. Requires workspace staff and entity create permission. Amount inputs are finite decimal strings; dates are calendar days. Empty drafts are permitted.
    */
   create(entityId: string, params: BillsCreateParams, options: RequestOptions = {}): APIPromise<BillsCreateResponse> {
     return new APIPromise(this.transport.request<BillsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/bills`, { body: params }, options));
@@ -589,7 +592,7 @@ export class BillsResource {
 
   /**
    * Delete a draft supplier bill
-   * Only drafts can be deleted. Requires workspace staff, entity edit permission and the bills feature flag.
+   * Only drafts can be deleted. Requires workspace staff and entity edit permission.
    */
   del(entityId: string, billId: string, options: RequestOptions = {}): APIPromise<BillsDelResponse> {
     return new APIPromise(this.transport.request<BillsDelResponse>("DELETE", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}`, {}, options));
@@ -597,7 +600,7 @@ export class BillsResource {
 
   /**
    * Retrieve a supplier bill and its lines
-   * Requires workspace staff, entity view permission and the bills flag. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
+   * Requires workspace staff and entity view permission. Bills outside the URL entity return 404. Monetary outputs are numeric; dates serialize as ISO strings. Use the list endpoint for current payment balances and display status.
    */
   retrieve(entityId: string, billId: string, options: RequestOptions = {}): APIPromise<BillsRetrieveResponse> {
     return new APIPromise(this.transport.request<BillsRetrieveResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}`, {}, options));
@@ -605,7 +608,18 @@ export class BillsResource {
 
   /**
    * Edit a draft bill or change its status
-   * Send draft fields OR status alone. APPROVED posts a draft, DRAFT unapproves, VOIDED voids. Existing period locks and live-payment restrictions apply. Fields omitted are unchanged; null clears nullable fields; lines replaces all lines. Requires workspace staff, entity edit permission and the bills flag. Approval is a separate call from draft creation. Invalid JSON or mixed status/fields returns 400.
+   * Send draft fields or one status change with its action-specific fields.
+   * IN_REVIEW submits a complete draft for review or changes its reviewer.
+   * Supply reviewerId for a specific reviewer, or omit it to leave the bill
+   * unassigned. DRAFT sends a bill in review back with a required reason,
+   * or unapproves a posted bill. APPROVED posts a draft or a bill in review.
+   * VOIDED voids an approved bill.
+   *
+   * Existing period locks and live-payment restrictions apply. Omitted
+   * draft fields stay unchanged. Null clears nullable fields, and lines
+   * replaces all lines. Requires workspace staff and entity edit
+   * permission. Invalid JSON or mixed status and draft fields returns 400.
+   *
    */
   update(entityId: string, billId: string, params: BillsUpdateParams, options: RequestOptions = {}): APIPromise<BillsUpdateResponse> {
     return new APIPromise(this.transport.request<BillsUpdateResponse>("PATCH", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}`, { body: params }, options));
@@ -812,13 +826,14 @@ export class FixedAssetsResource {
    * Each row comes back as `created`, `exists` or `error`, with the field at
    * fault named on anything refused.
    * A row whose `assetNumber` is already on the entity is reported as
-   * `exists` with that asset's ID rather than as an error, so retrying a
-   * call that timed out cannot create an asset twice.
+   * `exists` with that asset's ID, so retrying a call that timed out cannot
+   * create an asset twice. Both `created` and `exists` return the saved
+   * asset's values and current book value as reported by the fixed asset list.
    *
-   * Assets are created as drafts and no journal is posted, so a register
-   * that came out wrong can be read back, deleted with
-   * `DELETE /fixed-assets/{assetId}` and imported again. Activate them with
-   * `POST /fixed-assets/activate` once the register reads correctly.
+   * Assets are created as drafts and the import posts no journal. Verify
+   * the saved values before calling `POST /fixed-assets/activate`.
+   * Correct a draft with `PATCH /fixed-assets/{assetId}` or remove it with
+   * `DELETE /fixed-assets/{assetId}`.
    *
    * Opening accumulated depreciation never posts a journal — the
    * depreciation it represents is already in the ledger. For the same
@@ -1268,8 +1283,18 @@ export class TransactionsResource {
    * - Generated tax lines are automatically created and linked to parent lines
    * - Use the entity's `defaultTaxAccountId` (GST account) for tax collection/payment
    *
+   * ## Settling an Invoice
+   *
+   * Send `invoiceId` instead of `assignment` to record the transaction as a payment of a
+   * finalised invoice. The invoice governs the coding, and the payment is allocated to it:
+   * - A payment smaller than what is owing leaves the invoice open with the rest still owing;
+   *   a later payment can name the same invoice.
+   * - A payment that covers what is owing marks the invoice paid.
+   * - A payment larger than what is owing marks it paid and keeps the excess as the
+   *   customer's credit.
+   *
    */
-  reconcile(entityId: string, transactionId: string, params: TransactionsReconcileParams, options: RequestOptions = {}): APIPromise<TransactionsReconcileResponse> {
+  reconcile(entityId: string, transactionId: string, params: TransactionsReconcileParams = {}, options: RequestOptions = {}): APIPromise<TransactionsReconcileResponse> {
     return new APIPromise(this.transport.request<TransactionsReconcileResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/transactions/${pathParam(transactionId)}/reconcile`, { body: params }, options));
   }
 
@@ -1391,8 +1416,8 @@ export class GlobalAccountsResource {
 export class IndustryCodesResource {
   constructor(private readonly transport: Transport) {}
   /**
-   * Search New Zealand business industry codes
-   * Search by full or partial catalogue code, or by words describing the business activity. Returns up to 50 matches.
+   * Search business industry codes
+   * Search NZ BIC codes or AU ANZSIC 2006 classes according to the authenticated workspace country. Search by code or activity words. Returns up to 50 matches.
    */
   search(params: IndustryCodesSearchParams, options: RequestOptions = {}): APIListPromise<IndustryCodesSearchResponse> {
     return new APIListPromise(this.transport.request<IndustryCodesSearchResponse>("GET", `/api/public/v1/industry-codes`, { query: params }, options));
