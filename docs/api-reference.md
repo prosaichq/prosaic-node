@@ -43,9 +43,11 @@ Generated from the reviewed API snapshot. Path IDs come first, then query/body p
 | `entities.del` | `DELETE /api/public/v1/entities/{entityId}` |
 | `entities.list` | `GET /api/public/v1/entities` |
 | `entities.update` | `PATCH /api/public/v1/entities/{entityId}` |
+| `entityAccounts.applyChanges` | `POST /api/public/v1/entities/{entityId}/charts/bulk` |
 | `entityAccounts.create` | `POST /api/public/v1/entities/{entityId}/charts` |
 | `entityAccounts.del` | `POST /api/public/v1/entities/{entityId}/charts/{accountId}/delete` |
 | `entityAccounts.list` | `GET /api/public/v1/entities/{entityId}/charts` |
+| `entityAccounts.previewChanges` | `POST /api/public/v1/entities/{entityId}/charts/bulk/preview` |
 | `entityAccounts.reset` | `POST /api/public/v1/entities/{entityId}/charts/{accountId}/reset` |
 | `entityAccounts.restore` | `POST /api/public/v1/entities/{entityId}/charts/excluded/{templateAccountId}/restore` |
 | `entityAccounts.update` | `POST /api/public/v1/entities/{entityId}/charts/{accountId}/update` |
