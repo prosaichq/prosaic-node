@@ -8313,7 +8313,7 @@
     "/api/public/v1/entities/{entityId}/charts/bulk/preview": {
       "post": {
         "summary": "Preview a batch of entity chart changes",
-        "description": "Resolve updates and removals using current Prosaic account codes on this entity.\nReturns before and after values and a proof required by bulk apply. No changes\nare saved. Requires entity edit permission and create permission if the batch\ncreates accounts. The preview token is valid for 30 minutes.\n",
+        "description": "Resolve updates and removals using current Prosaic account codes on this entity.\nReturns before and after values and a proof required by bulk apply. No changes\nare saved. Requires entity edit permission and create permission if the batch\ncreates accounts. The preview token is valid for 30 minutes.\nEach batch accepts up to 250 changes in total, including up to 50 creations.\n",
         "tags": [
           "Charts"
         ],
@@ -8782,7 +8782,7 @@
     "/api/public/v1/entities/{entityId}/charts/bulk": {
       "post": {
         "summary": "Apply a reviewed batch of entity chart changes",
-        "description": "Submit the changes reviewed with the preview endpoint and its preview token.\nAll changes are applied in one transaction. Requires entity edit permission\nand create permission if the batch creates accounts. For the same idempotency\nkey and changes, successful retries return the original result, even if the\npreview expired. A key already used for different changes is refused.\n",
+        "description": "Submit the changes reviewed with the preview endpoint and its preview token.\nAll changes are applied in one transaction. Requires entity edit permission\nand create permission if the batch creates accounts. For the same idempotency\nkey and changes, successful retries return the original result, even if the\npreview expired. A key already used for different changes is refused.\nEach batch accepts up to 250 changes in total, including up to 50 creations.\n",
         "tags": [
           "Charts"
         ],

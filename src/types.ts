@@ -605,6 +605,7 @@ export interface paths {
          *     Returns before and after values and a proof required by bulk apply. No changes
          *     are saved. Requires entity edit permission and create permission if the batch
          *     creates accounts. The preview token is valid for 30 minutes.
+         *     Each batch accepts up to 250 changes in total, including up to 50 creations.
          */
         post: operations["entityAccounts.previewChanges"];
         delete?: never;
@@ -629,6 +630,7 @@ export interface paths {
          *     and create permission if the batch creates accounts. For the same idempotency
          *     key and changes, successful retries return the original result, even if the
          *     preview expired. A key already used for different changes is refused.
+         *     Each batch accepts up to 250 changes in total, including up to 50 creations.
          */
         post: operations["entityAccounts.applyChanges"];
         delete?: never;
