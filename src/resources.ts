@@ -1030,8 +1030,7 @@ export class InvoicesResource {
    * entity is taken from the URL; `status` cannot be supplied. Finalised
    * invoices are not automatically delivered to the recipient.
    *
-   * Where the workspace records invoices as receivables (accrual
-   * accounting), finalising posts the invoice to the ledger, which needs a
+   * Finalising posts the invoice to accounts receivable, which needs a
    * `contactId`. Without one the request is refused with 409
    * `INVOICE_NOT_EDITABLE` and nothing is created.
    *
