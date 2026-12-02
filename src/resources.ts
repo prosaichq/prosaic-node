@@ -631,7 +631,7 @@ export class BillsResource {
 
   /**
    * Release a supplier bill from hold
-   * Clear hold metadata on an approved bill; an already released approved bill remains released. Does not approve, pay, unapprove or change the journal. Requires workspace staff, entity edit permission and the bills feature. No request body. Accounting period locks do not prevent releasing a hold.
+   * Clear hold metadata on an approved bill; an already released approved bill remains released. Does not approve, pay, unapprove or change the journal. Requires workspace staff and entity edit permission. No request body. Accounting period locks do not prevent releasing a hold.
    */
   release(entityId: string, billId: string, options: RequestOptions = {}): APIPromise<BillsReleaseResponse> {
     return new APIPromise(this.transport.request<BillsReleaseResponse>("DELETE", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}/hold`, {}, options));
@@ -639,7 +639,7 @@ export class BillsResource {
 
   /**
    * Put a supplier bill on hold
-   * Hold an approved bill without changing its posting or payments. Holding an already held bill updates its reason. Requires workspace staff, entity edit permission and the bills feature. A hold does not prevent recording or matching an actual external payment. No journal is posted or reversed, so accounting period locks do not prevent holding a bill.
+   * Hold an approved bill without changing its posting or payments. Holding an already held bill updates its reason. Requires workspace staff and entity edit permission. A hold does not prevent recording or matching an actual external payment. No journal is posted or reversed, so accounting period locks do not prevent holding a bill.
    */
   hold(entityId: string, billId: string, params: BillsHoldParams = {}, options: RequestOptions = {}): APIPromise<BillsHoldResponse> {
     return new APIPromise(this.transport.request<BillsHoldResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/bills/${pathParam(billId)}/hold`, { body: params }, options));
@@ -681,9 +681,10 @@ export class EntityAccountsResource {
    * Apply a reviewed batch of entity chart changes
    * Submit the changes reviewed with the preview endpoint and its preview token.
    * All changes are applied in one transaction. Requires entity edit permission
-   * and create permission if the batch creates accounts. For the same idempotency
-   * key and changes, successful retries return the original result, even if the
-   * preview expired. A key already used for different changes is refused.
+   * for every batch, create permission for creations, and delete permission
+   * for removals. For the same idempotency key and changes, successful retries
+   * return the original result, even if the preview expired. A key already
+   * used for different changes is refused.
    * Each batch accepts up to 250 changes in total, including up to 50 creations.
    *
    */
@@ -714,7 +715,7 @@ export class EntityAccountsResource {
 
   /**
    * Delete or hide an entity account
-   * Deletes a custom child account or hides a template-based child account by creating an exclusion. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
+   * Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
    */
   del(entityId: string, accountId: string, options: RequestOptions = {}): APIPromise<EntityAccountsDelResponse> {
     return new APIPromise(this.transport.request<EntityAccountsDelResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts/${pathParam(accountId)}/delete`, {}, options));
@@ -823,6 +824,12 @@ export class FixedAssetsResource {
    * Can create the asset as either a draft or immediately as active.
    * When creating as active, all required fields must be provided and pass validation.
    *
+   * `immediateExpensePercentage` claims part of the cost as an expense when the
+   * asset is activated. Use it for New Zealand's Investment Boost (send 20) and
+   * Australia's instant asset write-off (send 100); the claim journal is named
+   * for the entity's country. Any value from 0 to 100 is accepted, and whether
+   * the entity is eligible is left to you.
+   *
    */
   create(entityId: string, params: FixedAssetsCreateParams, options: RequestOptions = {}): APIPromise<FixedAssetsCreateResponse> {
     return new APIPromise(this.transport.request<FixedAssetsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/fixed-assets`, { body: params }, options));
@@ -868,8 +875,9 @@ export class FixedAssetsResource {
    *
    * Opening accumulated depreciation never posts a journal — the
    * depreciation it represents is already in the ledger. For the same
-   * reason a cost limit and an immediate expense claim (Investment Boost)
-   * are not accepted here: a boost is already inside the opening
+   * reason a cost limit and `immediateExpensePercentage` (Investment
+   * Boost in New Zealand, the instant asset write-off in Australia) are
+   * not accepted here: the claim is already inside the opening
    * accumulated depreciation, and claiming it again would double-book it.
    *
    */
@@ -908,6 +916,12 @@ export class FixedAssetsResource {
    * depreciation method, rate and useful life override its asset type's defaults.
    * Rate and useful life are exclusive: setting one clears the other, and
    * method "none" clears both. Active and disposed assets cannot be edited here.
+   *
+   * `immediateExpensePercentage` claims part of the cost as an expense when the
+   * asset is activated. Use it for New Zealand's Investment Boost (send 20) and
+   * Australia's instant asset write-off (send 100); the claim journal is named
+   * for the entity's country. Any value from 0 to 100 is accepted, and whether
+   * the entity is eligible is left to you.
    *
    */
   update(entityId: string, assetId: string, params: FixedAssetsUpdateParams = {}, options: RequestOptions = {}): APIPromise<FixedAssetsUpdateResponse> {
@@ -1246,6 +1260,8 @@ export class ReportsResource {
    * when its code is unchanged or its balance is zero. Omit mapping to
    * match by exact code, then by unique saved mapped code.
    * The tolerance defaults to zero. Differences are Xero minus Prosaic.
+   * When the supplied amounts are non-zero and an all-zero Prosaic report
+   * is missing recently posted journal lines, the API returns 503.
    *
    */
   compareTrialBalance(entityId: string, params: ReportsCompareTrialBalanceParams, options: RequestOptions = {}): APIPromise<ReportsCompareTrialBalanceResponse> {
@@ -1459,8 +1475,8 @@ export class MeResource {
   constructor(private readonly transport: Transport) {}
   /**
    * Get current user information
-   * Returns the authenticated user's information including their workspaces
-   * and whether they have connected bank accounts.
+   * Returns the authenticated user's information, including their workspaces,
+   * the workspace selected for this request and whether they have connected bank accounts.
    *
    * This endpoint is intended for the Expenses app to determine:
    * - User type (accountant vs individual) based on workspace roles

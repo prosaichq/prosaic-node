@@ -73,6 +73,37 @@
           }
         }
       },
+      "WorkspaceMismatchError": {
+        "type": "object",
+        "required": [
+          "error",
+          "code",
+          "details"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "WORKSPACE_MISMATCH"
+            ]
+          },
+          "details": {
+            "type": "object",
+            "required": [
+              "workspaceId"
+            ],
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      },
       "IsoDateString": {
         "type": "string",
         "format": "date",
@@ -604,37 +635,6 @@
           },
           "status": {
             "type": "string"
-          }
-        }
-      },
-      "WorkspaceMismatchError": {
-        "type": "object",
-        "required": [
-          "error",
-          "code",
-          "details"
-        ],
-        "properties": {
-          "error": {
-            "type": "string"
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "WORKSPACE_MISMATCH"
-            ]
-          },
-          "details": {
-            "type": "object",
-            "required": [
-              "workspaceId"
-            ],
-            "properties": {
-              "workspaceId": {
-                "type": "string",
-                "format": "uuid"
-              }
-            }
           }
         }
       }
@@ -2635,7 +2635,7 @@
             }
           },
           "400": {
-            "description": "Validation error. `SYSTEM_ACCOUNT_VALIDATION` includes `details.missingAccounts` listing every required system account absent from the payload.",
+            "description": "Validation error. Invalid rows return up to 50 indexed issues and the total found at the failing validation stage. Duplicate codes still return 409. `SYSTEM_ACCOUNT_VALIDATION` includes `details.missingAccounts` when required system accounts are absent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2656,6 +2656,48 @@
                     "details": {
                       "type": "object",
                       "properties": {
+                        "totalAccountIssues": {
+                          "type": "integer"
+                        },
+                        "accountIssues": {
+                          "type": "array",
+                          "maxItems": 50,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "index",
+                              "accountCode",
+                              "field",
+                              "reason",
+                              "message"
+                            ],
+                            "properties": {
+                              "index": {
+                                "type": "integer",
+                                "description": "Zero-based position in the submitted accounts array."
+                              },
+                              "accountCode": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "field": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "allowed": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
                         "missingAccounts": {
                           "type": "array",
                           "items": {
@@ -4058,6 +4100,9 @@
                   "email": {
                     "type": "string"
                   },
+                  "expectedWorkspaceId": {
+                    "type": "string"
+                  },
                   "tradingName": {
                     "type": "string"
                   },
@@ -4065,9 +4110,6 @@
                     "type": "boolean"
                   },
                   "message": {
-                    "type": "string"
-                  },
-                  "expectedWorkspaceId": {
                     "type": "string"
                   }
                 },
@@ -5718,7 +5760,7 @@
     "/api/public/v1/entities/{entityId}/bills/{billId}/hold": {
       "post": {
         "summary": "Put a supplier bill on hold",
-        "description": "Hold an approved bill without changing its posting or payments. Holding an already held bill updates its reason. Requires workspace staff, entity edit permission and the bills feature. A hold does not prevent recording or matching an actual external payment. No journal is posted or reversed, so accounting period locks do not prevent holding a bill.",
+        "description": "Hold an approved bill without changing its posting or payments. Holding an already held bill updates its reason. Requires workspace staff and entity edit permission. A hold does not prevent recording or matching an actual external payment. No journal is posted or reversed, so accounting period locks do not prevent holding a bill.",
         "tags": [
           "Bills"
         ],
@@ -5999,7 +6041,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Bill or entity not found, or bills disabled."
+            "description": "Bill or entity not found."
           },
           "409": {
             "description": "Bill is not approved (BILL_NOT_EDITABLE)."
@@ -6014,7 +6056,7 @@
       },
       "delete": {
         "summary": "Release a supplier bill from hold",
-        "description": "Clear hold metadata on an approved bill; an already released approved bill remains released. Does not approve, pay, unapprove or change the journal. Requires workspace staff, entity edit permission and the bills feature. No request body. Accounting period locks do not prevent releasing a hold.",
+        "description": "Clear hold metadata on an approved bill; an already released approved bill remains released. Does not approve, pay, unapprove or change the journal. Requires workspace staff and entity edit permission. No request body. Accounting period locks do not prevent releasing a hold.",
         "tags": [
           "Bills"
         ],
@@ -6275,7 +6317,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Bill or entity not found, or bills disabled."
+            "description": "Bill or entity not found."
           },
           "409": {
             "description": "Bill is not approved (BILL_NOT_EDITABLE)."
@@ -6553,7 +6595,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Bill or entity not found, or bills disabled."
+            "description": "Bill or entity not found."
           },
           "500": {
             "description": "Unexpected bill retrieval failure."
@@ -6994,7 +7036,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Bill or entity not found, or bills disabled."
+            "description": "Bill or entity not found."
           },
           "409": {
             "description": "Lifecycle or live-payment conflict (BILL_NOT_EDITABLE), or accounting period locked (ACCOUNTING_PERIOD_LOCKED)."
@@ -7066,7 +7108,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Bill or entity not found, or bills disabled."
+            "description": "Bill or entity not found."
           },
           "409": {
             "description": "Only drafts can be deleted (BILL_NOT_EDITABLE)."
@@ -7329,7 +7371,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Entity not found or bills disabled."
+            "description": "Entity not found."
           },
           "500": {
             "description": "Unexpected bill listing failure."
@@ -7690,7 +7732,7 @@
             "description": "Staff access required or token entity mismatch."
           },
           "404": {
-            "description": "Entity not found or bills disabled."
+            "description": "Entity not found."
           },
           "500": {
             "description": "Unexpected bill creation failure."
@@ -7973,7 +8015,7 @@
     "/api/public/v1/entities/{entityId}/charts/{accountId}/delete": {
       "post": {
         "summary": "Delete or hide an entity account",
-        "description": "Deletes a custom child account or hides a template-based child account by creating an exclusion. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.",
+        "description": "Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.",
         "tags": [
           "Charts"
         ],
@@ -8045,7 +8087,7 @@
             "description": "The account is a parent, has children or journal entries, or has an operational link that prevents deletion (DELETE_RESTRICTED)."
           },
           "404": {
-            "description": "Account not found"
+            "description": "Account or entity not found, or required permission missing"
           }
         },
         "operationId": "entityAccounts.del",
@@ -8879,7 +8921,7 @@
     "/api/public/v1/entities/{entityId}/charts/bulk": {
       "post": {
         "summary": "Apply a reviewed batch of entity chart changes",
-        "description": "Submit the changes reviewed with the preview endpoint and its preview token.\nAll changes are applied in one transaction. Requires entity edit permission\nand create permission if the batch creates accounts. For the same idempotency\nkey and changes, successful retries return the original result, even if the\npreview expired. A key already used for different changes is refused.\nEach batch accepts up to 250 changes in total, including up to 50 creations.\n",
+        "description": "Submit the changes reviewed with the preview endpoint and its preview token.\nAll changes are applied in one transaction. Requires entity edit permission\nfor every batch, create permission for creations, and delete permission\nfor removals. For the same idempotency key and changes, successful retries\nreturn the original result, even if the preview expired. A key already\nused for different changes is refused.\nEach batch accepts up to 250 changes in total, including up to 50 creations.\n",
         "tags": [
           "Charts"
         ],
@@ -13631,7 +13673,7 @@
       },
       "patch": {
         "summary": "Update a draft fixed asset",
-        "description": "Updates only the supplied fields on a draft fixed asset. Omitted fields keep\ntheir stored values; send null to clear a nullable field. The asset's own\ndepreciation method, rate and useful life override its asset type's defaults.\nRate and useful life are exclusive: setting one clears the other, and\nmethod \"none\" clears both. Active and disposed assets cannot be edited here.\n",
+        "description": "Updates only the supplied fields on a draft fixed asset. Omitted fields keep\ntheir stored values; send null to clear a nullable field. The asset's own\ndepreciation method, rate and useful life override its asset type's defaults.\nRate and useful life are exclusive: setting one clears the other, and\nmethod \"none\" clears both. Active and disposed assets cannot be edited here.\n\n`immediateExpensePercentage` claims part of the cost as an expense when the\nasset is activated. Use it for New Zealand's Investment Boost (send 20) and\nAustralia's instant asset write-off (send 100); the claim journal is named\nfor the entity's country. Any value from 0 to 100 is accepted, and whether\nthe entity is eligible is left to you.\n",
         "tags": [
           "Fixed Assets"
         ],
@@ -14162,7 +14204,7 @@
     "/api/public/v1/entities/{entityId}/fixed-assets/import": {
       "post": {
         "summary": "Import a fixed asset register",
-        "description": "Create many draft fixed assets in one call, reporting on every row.\nBuilt for a conversion from another system.\n\nRows are processed independently, so one bad row does not stop the rest.\nEach row comes back as `created`, `exists` or `error`, with the field at\nfault named on anything refused.\nA row whose `assetNumber` is already on the entity is reported as\n`exists` with that asset's ID, so retrying a call that timed out cannot\ncreate an asset twice. Both `created` and `exists` return the saved\nasset's values and current book value as reported by the fixed asset list.\n\nAssets are created as drafts and the import posts no journal. Verify\nthe saved values before calling `POST /fixed-assets/activate`.\nCorrect a draft with `PATCH /fixed-assets/{assetId}` or remove it with\n`DELETE /fixed-assets/{assetId}`.\n\nOpening accumulated depreciation never posts a journal — the\ndepreciation it represents is already in the ledger. For the same\nreason a cost limit and an immediate expense claim (Investment Boost)\nare not accepted here: a boost is already inside the opening\naccumulated depreciation, and claiming it again would double-book it.\n",
+        "description": "Create many draft fixed assets in one call, reporting on every row.\nBuilt for a conversion from another system.\n\nRows are processed independently, so one bad row does not stop the rest.\nEach row comes back as `created`, `exists` or `error`, with the field at\nfault named on anything refused.\nA row whose `assetNumber` is already on the entity is reported as\n`exists` with that asset's ID, so retrying a call that timed out cannot\ncreate an asset twice. Both `created` and `exists` return the saved\nasset's values and current book value as reported by the fixed asset list.\n\nAssets are created as drafts and the import posts no journal. Verify\nthe saved values before calling `POST /fixed-assets/activate`.\nCorrect a draft with `PATCH /fixed-assets/{assetId}` or remove it with\n`DELETE /fixed-assets/{assetId}`.\n\nOpening accumulated depreciation never posts a journal — the\ndepreciation it represents is already in the ledger. For the same\nreason a cost limit and `immediateExpensePercentage` (Investment\nBoost in New Zealand, the instant asset write-off in Australia) are\nnot accepted here: the claim is already inside the opening\naccumulated depreciation, and claiming it again would double-book it.\n",
         "tags": [
           "Fixed Assets"
         ],
@@ -14783,7 +14825,7 @@
       },
       "post": {
         "summary": "Create a new fixed asset",
-        "description": "Creates a new fixed asset for the specified entity.\nCan create the asset as either a draft or immediately as active.\nWhen creating as active, all required fields must be provided and pass validation.\n",
+        "description": "Creates a new fixed asset for the specified entity.\nCan create the asset as either a draft or immediately as active.\nWhen creating as active, all required fields must be provided and pass validation.\n\n`immediateExpensePercentage` claims part of the cost as an expense when the\nasset is activated. Use it for New Zealand's Investment Boost (send 20) and\nAustralia's instant asset write-off (send 100); the claim journal is named\nfor the entity's country. Any value from 0 to 100 is accepted, and whether\nthe entity is eligible is left to you.\n",
         "tags": [
           "Fixed Assets"
         ],
@@ -15206,6 +15248,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "A journal the asset would post is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED)"
           },
           "500": {
             "description": "Internal server error",
@@ -18000,7 +18045,7 @@
             "description": "Entity or workspace not found."
           },
           "409": {
-            "description": "The invoice can't be finalised, for example it has no contact where the workspace uses accrual accounting."
+            "description": "The invoice can't be finalised, for example it has no contact where the workspace uses accrual accounting, or it is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED)."
           },
           "500": {
             "description": "Invoice creation failed."
@@ -18312,6 +18357,9 @@
           },
           "404": {
             "description": "Journal not found"
+          },
+          "409": {
+            "description": "The journal is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED)"
           },
           "500": {
             "description": "Internal server error"
@@ -18815,7 +18863,7 @@
             "description": "Not found - Entity not found or access denied"
           },
           "409": {
-            "description": "This idempotency key was already used for different journals (IDEMPOTENCY_KEY_REUSED)"
+            "description": "This idempotency key was already used for different journals (IDEMPOTENCY_KEY_REUSED), or a journal is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED)"
           },
           "422": {
             "description": "One or more journals can't be recorded (JOURNALS_REJECTED); `details.problems` lists each with its index. Nothing was recorded.",
@@ -19725,6 +19773,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The journal is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED)"
           },
           "500": {
             "description": "Internal server error",
@@ -21976,6 +22027,9 @@
                         "currency": {
                           "type": "string"
                         },
+                        "countryCode": {
+                          "type": "string"
+                        },
                         "startDate": {
                           "type": "string"
                         },
@@ -23726,6 +23780,9 @@
               }
             }
           },
+          "409": {
+            "description": "The transaction is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED)"
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -23942,7 +23999,7 @@
             }
           },
           "409": {
-            "description": "The receipt can't be unmatched because some of its credit was refunded\n(`PAYMENT_REFUNDED`). Unmatch the refund first.\n",
+            "description": "The receipt can't be unmatched because some of its credit was refunded\n(`PAYMENT_REFUNDED`). Unmatch the refund first.\nAlso returned when the transaction is dated in the entity's locked\nperiod (`ACCOUNTING_PERIOD_LOCKED`).\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -24846,7 +24903,7 @@
     "/api/public/v1/entities/{entityId}/trial-balance/compare": {
       "post": {
         "summary": "Compare a Xero trial balance with Prosaic",
-        "description": "Read-only monetary comparison in the entity's currency. Supply one row per\nXero account code. Cumulative mode uses asOfDate, and movement mode uses\nthe inclusive from/to date range. Dates are local to the entity.\nWhen mapping is supplied, each Xero row needs an explicit target, even\nwhen its code is unchanged or its balance is zero. Omit mapping to\nmatch by exact code, then by unique saved mapped code.\nThe tolerance defaults to zero. Differences are Xero minus Prosaic.\n",
+        "description": "Read-only monetary comparison in the entity's currency. Supply one row per\nXero account code. Cumulative mode uses asOfDate, and movement mode uses\nthe inclusive from/to date range. Dates are local to the entity.\nWhen mapping is supplied, each Xero row needs an explicit target, even\nwhen its code is unchanged or its balance is zero. Omit mapping to\nmatch by exact code, then by unique saved mapped code.\nThe tolerance defaults to zero. Differences are Xero minus Prosaic.\nWhen the supplied amounts are non-zero and an all-zero Prosaic report\nis missing recently posted journal lines, the API returns 503.\n",
         "tags": [
           "Reports"
         ],
@@ -25378,6 +25435,31 @@
           },
           "500": {
             "description": "Internal server error."
+          },
+          "503": {
+            "description": "TRIAL_BALANCE_NOT_READY: recent posted journal lines have not reached the report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "TRIAL_BALANCE_NOT_READY"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "operationId": "reports.compareTrialBalance",
@@ -26635,6 +26717,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
                   "accountTemplateId": {
                     "type": "string"
                   },
@@ -26649,26 +26734,36 @@
                       "other"
                     ]
                   },
-                  "name": {
-                    "type": "string"
-                  },
                   "industryCode": {
                     "type": "string"
                   },
-                  "workspaceDimensionIds": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "gstNumber": {
+                    "type": "string"
+                  },
+                  "website": {
+                    "type": "string"
+                  },
+                  "bankAccountIds": {
                     "type": "array",
                     "items": {
                       "type": "string"
                     }
                   },
+                  "nzbn": {
+                    "type": "string"
+                  },
+                  "conversionDate": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "gstFilingStartDate": {
+                    "type": "string"
+                  },
                   "isGstRegistered": {
                     "type": "boolean"
-                  },
-                  "gstNumber": {
-                    "type": "string"
-                  },
-                  "irdNumber": {
-                    "type": "string"
                   },
                   "gstPeriod": {
                     "type": "string",
@@ -26680,33 +26775,13 @@
                       "12"
                     ]
                   },
-                  "gstFilingStartDate": {
-                    "type": "string"
-                  },
-                  "nzbn": {
-                    "type": "string"
-                  },
-                  "conversionDate": {
+                  "accountingLockDate": {
                     "type": "string",
                     "nullable": true
                   },
-                  "clientIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "bankAccountIds": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "isDemo": {
-                    "type": "boolean"
-                  },
-                  "demoType": {
-                    "type": "string"
+                  "accountingAdminLockDate": {
+                    "type": "string",
+                    "nullable": true
                   },
                   "parties": {
                     "type": "array",
@@ -26785,19 +26860,37 @@
                       "additionalProperties": false
                     }
                   },
+                  "workspaceDimensionIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "irdNumber": {
+                    "type": "string"
+                  },
+                  "accountingLockReason": {
+                    "type": "string"
+                  },
+                  "clientIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "isDemo": {
+                    "type": "boolean"
+                  },
+                  "demoType": {
+                    "type": "string"
+                  },
                   "registeredAddress": {
                     "type": "string"
                   },
                   "postalAddress": {
                     "type": "string"
                   },
-                  "email": {
-                    "type": "string"
-                  },
                   "phone": {
-                    "type": "string"
-                  },
-                  "website": {
                     "type": "string"
                   },
                   "tradingNames": {
@@ -26829,9 +26922,9 @@
                   }
                 },
                 "required": [
+                  "name",
                   "accountTemplateId",
                   "type",
-                  "name",
                   "industryCode"
                 ],
                 "additionalProperties": false
@@ -28276,7 +28369,7 @@
     "/api/public/v1/me": {
       "get": {
         "summary": "Get current user information",
-        "description": "Returns the authenticated user's information including their workspaces\nand whether they have connected bank accounts.\n\nThis endpoint is intended for the Expenses app to determine:\n- User type (accountant vs individual) based on workspace roles\n- Whether to prompt for bank account connection\n- Which workspaces/clients the user has access to\n",
+        "description": "Returns the authenticated user's information, including their workspaces,\nthe workspace selected for this request and whether they have connected bank accounts.\n\nThis endpoint is intended for the Expenses app to determine:\n- User type (accountant vs individual) based on workspace roles\n- Whether to prompt for bank account connection\n- Which workspaces/clients the user has access to\n",
         "tags": [
           "User"
         ],
@@ -28307,6 +28400,27 @@
                         },
                         "name": {
                           "type": "string",
+                          "nullable": true
+                        },
+                        "currentWorkspace": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "country": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "country"
+                          ],
+                          "additionalProperties": false,
                           "nullable": true
                         },
                         "workspaces": {
@@ -28346,36 +28460,15 @@
                         },
                         "hasConnectedBankAccounts": {
                           "type": "boolean"
-                        },
-                        "currentWorkspace": {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string"
-                            },
-                            "name": {
-                              "type": "string"
-                            },
-                            "country": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "name",
-                            "country"
-                          ],
-                          "additionalProperties": false,
-                          "nullable": true
                         }
                       },
                       "required": [
                         "id",
                         "email",
                         "name",
+                        "currentWorkspace",
                         "workspaces",
-                        "hasConnectedBankAccounts",
-                        "currentWorkspace"
+                        "hasConnectedBankAccounts"
                       ],
                       "additionalProperties": false
                     },
@@ -31776,7 +31869,7 @@
             }
           },
           "409": {
-            "description": "Conflict - transactions already being processed",
+            "description": "Conflict - transactions already being processed, or a transaction is dated in an entity's locked period (ACCOUNTING_PERIOD_LOCKED)",
             "content": {
               "application/json": {
                 "schema": {
