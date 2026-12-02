@@ -435,12 +435,12 @@ export interface paths {
         put?: never;
         /**
          * Put a supplier bill on hold
-         * @description Hold an approved bill without changing its posting or payments. Holding an already held bill updates its reason. Requires workspace staff, entity edit permission and the bills feature. A hold does not prevent recording or matching an actual external payment. No journal is posted or reversed, so accounting period locks do not prevent holding a bill.
+         * @description Hold an approved bill without changing its posting or payments. Holding an already held bill updates its reason. Requires workspace staff and entity edit permission. A hold does not prevent recording or matching an actual external payment. No journal is posted or reversed, so accounting period locks do not prevent holding a bill.
          */
         post: operations["bills.hold"];
         /**
          * Release a supplier bill from hold
-         * @description Clear hold metadata on an approved bill; an already released approved bill remains released. Does not approve, pay, unapprove or change the journal. Requires workspace staff, entity edit permission and the bills feature. No request body. Accounting period locks do not prevent releasing a hold.
+         * @description Clear hold metadata on an approved bill; an already released approved bill remains released. Does not approve, pay, unapprove or change the journal. Requires workspace staff and entity edit permission. No request body. Accounting period locks do not prevent releasing a hold.
          */
         delete: operations["bills.release"];
         options?: never;
@@ -541,7 +541,7 @@ export interface paths {
         put?: never;
         /**
          * Delete or hide an entity account
-         * @description Deletes a custom child account or hides a template-based child account by creating an exclusion. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
+         * @description Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
          */
         post: operations["entityAccounts.del"];
         delete?: never;
@@ -627,9 +627,10 @@ export interface paths {
          * Apply a reviewed batch of entity chart changes
          * @description Submit the changes reviewed with the preview endpoint and its preview token.
          *     All changes are applied in one transaction. Requires entity edit permission
-         *     and create permission if the batch creates accounts. For the same idempotency
-         *     key and changes, successful retries return the original result, even if the
-         *     preview expired. A key already used for different changes is refused.
+         *     for every batch, create permission for creations, and delete permission
+         *     for removals. For the same idempotency key and changes, successful retries
+         *     return the original result, even if the preview expired. A key already
+         *     used for different changes is refused.
          *     Each batch accepts up to 250 changes in total, including up to 50 creations.
          */
         post: operations["entityAccounts.applyChanges"];
@@ -902,6 +903,12 @@ export interface paths {
          *     depreciation method, rate and useful life override its asset type's defaults.
          *     Rate and useful life are exclusive: setting one clears the other, and
          *     method "none" clears both. Active and disposed assets cannot be edited here.
+         *
+         *     `immediateExpensePercentage` claims part of the cost as an expense when the
+         *     asset is activated. Use it for New Zealand's Investment Boost (send 20) and
+         *     Australia's instant asset write-off (send 100); the claim journal is named
+         *     for the entity's country. Any value from 0 to 100 is accepted, and whether
+         *     the entity is eligible is left to you.
          */
         patch: operations["fixedAssets.update"];
         trace?: never;
@@ -966,8 +973,9 @@ export interface paths {
          *
          *     Opening accumulated depreciation never posts a journal — the
          *     depreciation it represents is already in the ledger. For the same
-         *     reason a cost limit and an immediate expense claim (Investment Boost)
-         *     are not accepted here: a boost is already inside the opening
+         *     reason a cost limit and `immediateExpensePercentage` (Investment
+         *     Boost in New Zealand, the instant asset write-off in Australia) are
+         *     not accepted here: the claim is already inside the opening
          *     accumulated depreciation, and claiming it again would double-book it.
          */
         post: operations["fixedAssets.import"];
@@ -996,6 +1004,12 @@ export interface paths {
          * @description Creates a new fixed asset for the specified entity.
          *     Can create the asset as either a draft or immediately as active.
          *     When creating as active, all required fields must be provided and pass validation.
+         *
+         *     `immediateExpensePercentage` claims part of the cost as an expense when the
+         *     asset is activated. Use it for New Zealand's Investment Boost (send 20) and
+         *     Australia's instant asset write-off (send 100); the claim journal is named
+         *     for the entity's country. Any value from 0 to 100 is accepted, and whether
+         *     the entity is eligible is left to you.
          */
         post: operations["fixedAssets.create"];
         delete?: never;
@@ -1170,8 +1184,7 @@ export interface paths {
          *     entity is taken from the URL; `status` cannot be supplied. Finalised
          *     invoices are not automatically delivered to the recipient.
          *
-         *     Where the workspace records invoices as receivables (accrual
-         *     accounting), finalising posts the invoice to the ledger, which needs a
+         *     Finalising posts the invoice to accounts receivable, which needs a
          *     `contactId`. Without one the request is refused with 409
          *     `INVOICE_NOT_EDITABLE` and nothing is created.
          */
@@ -1605,6 +1618,8 @@ export interface paths {
          *     when its code is unchanged or its balance is zero. Omit mapping to
          *     match by exact code, then by unique saved mapped code.
          *     The tolerance defaults to zero. Differences are Xero minus Prosaic.
+         *     When the supplied amounts are non-zero and an all-zero Prosaic report
+         *     is missing recently posted journal lines, the API returns 503.
          */
         post: operations["reports.compareTrialBalance"];
         delete?: never;
@@ -1808,8 +1823,8 @@ export interface paths {
         };
         /**
          * Get current user information
-         * @description Returns the authenticated user's information including their workspaces
-         *     and whether they have connected bank accounts.
+         * @description Returns the authenticated user's information, including their workspaces,
+         *     the workspace selected for this request and whether they have connected bank accounts.
          *
          *     This endpoint is intended for the Expenses app to determine:
          *     - User type (accountant vs individual) based on workspace roles
@@ -2166,6 +2181,15 @@ export interface components {
             /** @description Error code for programmatic handling */
             code?: string;
         };
+        WorkspaceMismatchError: {
+            error: string;
+            /** @enum {string} */
+            code: "WORKSPACE_MISMATCH";
+            details: {
+                /** Format: uuid */
+                workspaceId: string;
+            };
+        };
         /**
          * Format: date
          * @description Calendar date in YYYY-MM-DD format (ISO 8601). An optional time suffix (for example `T00:00:00.000Z`) is accepted. Regional formats such as DD-MM-YYYY are rejected.
@@ -2357,15 +2381,6 @@ export interface components {
             name: string;
             status: string;
         } | null;
-        WorkspaceMismatchError: {
-            error: string;
-            /** @enum {string} */
-            code: "WORKSPACE_MISMATCH";
-            details: {
-                /** Format: uuid */
-                workspaceId: string;
-            };
-        };
     };
     responses: never;
     parameters: never;
@@ -3113,7 +3128,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Validation error. `SYSTEM_ACCOUNT_VALIDATION` includes `details.missingAccounts` listing every required system account absent from the payload. */
+            /** @description Validation error. Invalid rows return up to 50 indexed issues and the total found at the failing validation stage. Duplicate codes still return 409. `SYSTEM_ACCOUNT_VALIDATION` includes `details.missingAccounts` when required system accounts are absent. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3125,6 +3140,16 @@ export interface operations {
                         /** @example SYSTEM_ACCOUNT_VALIDATION */
                         code: string;
                         details?: {
+                            totalAccountIssues?: number;
+                            accountIssues?: {
+                                /** @description Zero-based position in the submitted accounts array. */
+                                index: number;
+                                accountCode: string | null;
+                                field: string;
+                                reason: string;
+                                message: string;
+                                allowed?: string[];
+                            }[];
                             missingAccounts?: {
                                 /** @example 8500 */
                                 code?: string;
@@ -3636,10 +3661,10 @@ export interface operations {
                 "application/json": {
                     name: string;
                     email: string;
+                    expectedWorkspaceId?: string;
                     tradingName?: string;
                     sendInvite?: boolean;
                     message?: string;
-                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -4384,7 +4409,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bill or entity not found, or bills disabled. */
+            /** @description Bill or entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4495,7 +4520,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bill or entity not found, or bills disabled. */
+            /** @description Bill or entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4606,7 +4631,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bill or entity not found, or bills disabled. */
+            /** @description Bill or entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4660,7 +4685,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bill or entity not found, or bills disabled. */
+            /** @description Bill or entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4816,7 +4841,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Bill or entity not found, or bills disabled. */
+            /** @description Bill or entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4923,7 +4948,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Entity not found or bills disabled. */
+            /** @description Entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5057,7 +5082,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Entity not found or bills disabled. */
+            /** @description Entity not found. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -5223,7 +5248,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Account not found */
+            /** @description Account or entity not found, or required permission missing */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -7982,6 +8007,13 @@ export interface operations {
                     };
                 };
             };
+            /** @description A journal the asset would post is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Internal server error */
             500: {
                 headers: {
@@ -9014,7 +9046,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The invoice can't be finalised, for example it has no contact where the workspace uses accrual accounting. */
+            /** @description The invoice can't be finalised, for example it has no contact, or it is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED). */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9172,6 +9204,13 @@ export interface operations {
             };
             /** @description Journal not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The journal is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9341,7 +9380,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description This idempotency key was already used for different journals (IDEMPOTENCY_KEY_REUSED) */
+            /** @description This idempotency key was already used for different journals (IDEMPOTENCY_KEY_REUSED), or a journal is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9661,6 +9700,13 @@ export interface operations {
                         error?: string;
                     };
                 };
+            };
+            /** @description The journal is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Internal server error */
             500: {
@@ -10432,6 +10478,7 @@ export interface operations {
                             entityId: string;
                             entityName: string;
                             currency: string;
+                            countryCode?: string;
                             startDate: string;
                             endDate: string;
                             generatedAt: string;
@@ -11083,6 +11130,13 @@ export interface operations {
                     };
                 };
             };
+            /** @description The transaction is dated in the entity's locked period (ACCOUNTING_PERIOD_LOCKED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Internal server error */
             500: {
                 headers: {
@@ -11185,6 +11239,8 @@ export interface operations {
             /**
              * @description The receipt can't be unmatched because some of its credit was refunded
              *     (`PAYMENT_REFUNDED`). Unmatch the refund first.
+             *     Also returned when the transaction is dated in the entity's locked
+             *     period (`ACCOUNTING_PERIOD_LOCKED`).
              */
             409: {
                 headers: {
@@ -11614,6 +11670,19 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description TRIAL_BALANCE_NOT_READY: recent posted journal lines have not reached the report. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        /** @enum {string} */
+                        code: "TRIAL_BALANCE_NOT_READY";
+                    };
+                };
+            };
         };
     };
     "reports.trialBalance": {
@@ -12001,24 +12070,23 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    name: string;
                     accountTemplateId: string;
                     /** @enum {string} */
                     type: "individual" | "company" | "trust" | "partnership" | "rental" | "other";
-                    name: string;
                     industryCode: string;
-                    workspaceDimensionIds?: string[];
-                    isGstRegistered?: boolean;
+                    email?: string;
                     gstNumber?: string;
-                    irdNumber?: string;
-                    /** @enum {string} */
-                    gstPeriod?: "2" | "1" | "3" | "6" | "12";
-                    gstFilingStartDate?: string;
+                    website?: string;
+                    bankAccountIds?: string[];
                     nzbn?: string;
                     conversionDate?: string | null;
-                    clientIds?: string[];
-                    bankAccountIds?: string[];
-                    isDemo?: boolean;
-                    demoType?: string;
+                    gstFilingStartDate?: string;
+                    isGstRegistered?: boolean;
+                    /** @enum {string} */
+                    gstPeriod?: "2" | "1" | "3" | "6" | "12";
+                    accountingLockDate?: string | null;
+                    accountingAdminLockDate?: string | null;
                     parties?: {
                         name: string;
                         roles: ("other" | "director" | "shareholder" | "trustee" | "partner" | "beneficiary" | "settlor" | "owner")[];
@@ -12035,11 +12103,15 @@ export interface operations {
                             uniqueIdentifier: string;
                         }[];
                     }[];
+                    workspaceDimensionIds?: string[];
+                    irdNumber?: string;
+                    accountingLockReason?: string;
+                    clientIds?: string[];
+                    isDemo?: boolean;
+                    demoType?: string;
                     registeredAddress?: string;
                     postalAddress?: string;
-                    email?: string;
                     phone?: string;
-                    website?: string;
                     tradingNames?: string[];
                     registrationDate?: string;
                     entityStatus?: string;
@@ -12637,6 +12709,11 @@ export interface operations {
                             id: string;
                             email: string;
                             name: string | null;
+                            currentWorkspace: {
+                                id: string;
+                                name: string;
+                                country: string;
+                            } | null;
                             workspaces: {
                                 id: string;
                                 name: string;
@@ -12645,11 +12722,6 @@ export interface operations {
                                 subscriptionState: string;
                             }[];
                             hasConnectedBankAccounts: boolean;
-                            currentWorkspace: {
-                                id: string;
-                                name: string;
-                                country: string;
-                            } | null;
                         };
                         meta?: {
                             count: number;
@@ -14178,7 +14250,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Conflict - transactions already being processed */
+            /** @description Conflict - transactions already being processed, or a transaction is dated in an entity's locked period (ACCOUNTING_PERIOD_LOCKED) */
             409: {
                 headers: {
                     [name: string]: unknown;
