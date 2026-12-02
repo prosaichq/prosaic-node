@@ -27553,6 +27553,27 @@
                         },
                         "hasConnectedBankAccounts": {
                           "type": "boolean"
+                        },
+                        "currentWorkspace": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "country": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name",
+                            "country"
+                          ],
+                          "additionalProperties": false,
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -27560,7 +27581,8 @@
                         "email",
                         "name",
                         "workspaces",
-                        "hasConnectedBankAccounts"
+                        "hasConnectedBankAccounts",
+                        "currentWorkspace"
                       ],
                       "additionalProperties": false
                     },

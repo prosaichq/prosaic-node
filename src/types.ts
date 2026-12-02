@@ -12293,6 +12293,11 @@ export interface operations {
                                 subscriptionState: string;
                             }[];
                             hasConnectedBankAccounts: boolean;
+                            currentWorkspace: {
+                                id: string;
+                                name: string;
+                                country: string;
+                            } | null;
                         };
                         meta?: {
                             count: number;

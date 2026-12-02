@@ -3,6 +3,7 @@
 ## 0.1.0-alpha.3 (unreleased)
 
 - `charts.create()` accepts `expectedWorkspaceId` to reject a write in a different workspace and returns the workspace ID and name on success.
+- `me.retrieve()` returns the workspace selected for the request as `currentWorkspace`, with its ID, name and country, or `null` if unavailable.
 - `transactions.reconcile()` accepts `invoiceId` in place of `assignment` to record a bank receipt as a payment of a finalised invoice. The invoice codes the journal. A part payment leaves the rest owing, a full payment marks the invoice paid, and an overpayment keeps the excess as the customer's credit. Send `assignment` or `invoiceId`, not both. Both `reconcile()` and `reconcileBulk()` reject an invoice that is unknown, not finalised or in another entity with `400 INVOICE_NOT_RECONCILABLE`, and a payment the invoice cannot take (money out, nothing left owing) with `400 INVOICE_PAYMENT_REJECTED`. Writes are never retried automatically.
 - `clients.listBankAccounts()` returns each account's last-synced `balance` (`current`, `available`, `limit` as decimal strings, plus `currency`, `overdrawn` and `asAt`), or `null` when the feed has not reported one.
 - `fixedAssets.import()` results for `created` and `exists` rows include the saved asset's values and current `bookValue`, so a register can be checked before `fixedAssets.activate()`.
