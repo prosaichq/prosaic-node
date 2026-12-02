@@ -49,6 +49,10 @@ yarn tsx quickstart.mts
 
 The client connects to `https://app.prosaic.works` by default. CommonJS applications can use `const { Prosaic } = require('prosaic-node')` inside their existing async code.
 
+## Check the workspace before creating records
+
+Pass the verified destination ID as `expectedWorkspaceId` to `clients.create()`, `entities.create()`, `rules.create()` or `scheduledTasks.create()`. To discover the connected workspace ID, read `reportCategories.listForWorkspace()` and match its `data.workspaceId` to the intended entry from `me.retrieve()`. A different workspace returns `409 WORKSPACE_MISMATCH` before the API creates anything. Verify the destination again before resubmitting.
+
 ## Examples
 
 These examples use the `prosaic` client above. Replace `YOUR_ENTITY_ID` with an ID from `entities.list()`.

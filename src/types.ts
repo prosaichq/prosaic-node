@@ -2308,6 +2308,15 @@ export interface components {
             name: string;
             status: string;
         } | null;
+        WorkspaceMismatchError: {
+            error: string;
+            /** @enum {string} */
+            code: "WORKSPACE_MISMATCH";
+            details: {
+                /** Format: uuid */
+                workspaceId: string;
+            };
+        };
     };
     responses: never;
     parameters: never;
@@ -3556,6 +3565,7 @@ export interface operations {
                     tradingName?: string;
                     sendInvite?: boolean;
                     message?: string;
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -3619,6 +3629,15 @@ export interface operations {
                         error?: string;
                         code?: string;
                     };
+                };
+            };
+            /** @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMismatchError"];
                 };
             };
             /** @description Invitation email rate limit exceeded */
@@ -11672,6 +11691,7 @@ export interface operations {
                     companyNumber?: string;
                     autoCreateGstReturns?: boolean;
                     areGstReportsAutomated?: boolean;
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -11825,18 +11845,19 @@ export interface operations {
                 };
             };
             /**
-             * @description One or more of the supplied `bankAccountIds` is already linked to a
-             *     different entity (`BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY`). Bank
-             *     accounts may only be linked while unassigned.
+             * @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).
+             *     One or more of the supplied bankAccountIds is already linked to a different entity
+             *     (BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY).
              */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        error?: string;
-                        code?: string;
+                    "application/json": components["schemas"]["WorkspaceMismatchError"] | {
+                        error: string;
+                        /** @enum {string} */
+                        code: "BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY";
                     };
                 };
             };
@@ -13065,6 +13086,7 @@ export interface operations {
                     targetType?: "bank_transaction";
                     /** @enum {string} */
                     source?: "ai" | "manual" | "duplicate" | "transactions_filters" | "transactions_reconcile" | "dimension_proposal" | "demo_seed";
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -13149,6 +13171,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMismatchError"];
+                };
             };
             /**
              * @description Rule failed service-level validation against workspace data
@@ -13567,6 +13598,7 @@ export interface operations {
                     isEnabled?: boolean;
                     autoApproveWrites?: boolean;
                     emailTo?: string | null;
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -13630,12 +13662,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Workspace is at its scheduled-task limit */
+            /**
+             * @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).
+             *     The workspace has reached its scheduled-task limit (TASK_LIMIT_EXCEEDED).
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMismatchError"] | {
+                        error: string;
+                        /** @enum {string} */
+                        code: "TASK_LIMIT_EXCEEDED";
+                    };
+                };
             };
             /** @description Internal server error */
             500: {

@@ -606,6 +606,37 @@
             "type": "string"
           }
         }
+      },
+      "WorkspaceMismatchError": {
+        "type": "object",
+        "required": [
+          "error",
+          "code",
+          "details"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "WORKSPACE_MISMATCH"
+            ]
+          },
+          "details": {
+            "type": "object",
+            "required": [
+              "workspaceId"
+            ],
+            "properties": {
+              "workspaceId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -3982,6 +4013,9 @@
                   },
                   "message": {
                     "type": "string"
+                  },
+                  "expectedWorkspaceId": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -4126,6 +4160,16 @@
                       "type": "string"
                     }
                   }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceMismatchError"
                 }
               }
             }
@@ -25994,6 +26038,9 @@
                   },
                   "areGstReportsAutomated": {
                     "type": "boolean"
+                  },
+                  "expectedWorkspaceId": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -26469,19 +26516,33 @@
             }
           },
           "409": {
-            "description": "One or more of the supplied `bankAccountIds` is already linked to a\ndifferent entity (`BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY`). Bank\naccounts may only be linked while unassigned.\n",
+            "description": "The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).\nOne or more of the supplied bankAccountIds is already linked to a different entity\n(BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY).\n",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WorkspaceMismatchError"
                     },
-                    "code": {
-                      "type": "string"
+                    {
+                      "type": "object",
+                      "required": [
+                        "error",
+                        "code"
+                      ],
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY"
+                          ]
+                        }
+                      }
                     }
-                  }
+                  ]
                 }
               }
             }
@@ -29345,6 +29406,9 @@
                       "dimension_proposal",
                       "demo_seed"
                     ]
+                  },
+                  "expectedWorkspaceId": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -29554,6 +29618,16 @@
           },
           "404": {
             "description": "Workspace not found"
+          },
+          "409": {
+            "description": "The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceMismatchError"
+                }
+              }
+            }
           },
           "422": {
             "description": "Rule failed service-level validation against workspace data\n(e.g. unknown tax rate codes, account codes not allowed by the\naction type). Distinct from 400, which is raised by the request\nschema before the service is called.\n"
@@ -30314,6 +30388,9 @@
                   "emailTo": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "expectedWorkspaceId": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -30436,7 +30513,36 @@
             "description": "Workspace not found"
           },
           "409": {
-            "description": "Workspace is at its scheduled-task limit"
+            "description": "The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).\nThe workspace has reached its scheduled-task limit (TASK_LIMIT_EXCEEDED).\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WorkspaceMismatchError"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "error",
+                        "code"
+                      ],
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "TASK_LIMIT_EXCEEDED"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
           },
           "500": {
             "description": "Internal server error"

@@ -54,8 +54,20 @@ void client.bills.create('e', { fileId: 'f' });
 // @ts-expect-error unsupported lifecycle status
 void client.bills.update('e', 'b', { status: 'PAID' });
 `;
-writeFileSync(join(fixture, 'esm.mts'), typed + billTypes);
-writeFileSync(join(fixture, 'cjs.cts'), typed + billTypes);
+const workspaceTypes = `
+import type { ClientsCreateParams, EntitiesCreateParams, RulesCreateParams, ScheduledTasksCreateParams } from 'prosaic-node';
+const expectedWorkspaceId = '1a5c98e0-f82a-42d1-baf6-26bccbd93b14';
+const guard = { expectedWorkspaceId };
+guard satisfies Pick<ClientsCreateParams, 'expectedWorkspaceId'>;
+guard satisfies Pick<EntitiesCreateParams, 'expectedWorkspaceId'>;
+guard satisfies Pick<RulesCreateParams, 'expectedWorkspaceId'>;
+guard satisfies Pick<ScheduledTasksCreateParams, 'expectedWorkspaceId'>;
+void client.clients.create({ name: 'Example', email: 'example@example.test', sendInvite: false, ...guard });
+// @ts-expect-error the workspace ID must be a string
+void client.clients.create({ name: 'Example', email: 'example@example.test', expectedWorkspaceId: 123 });
+`;
+writeFileSync(join(fixture, 'esm.mts'), typed + billTypes + workspaceTypes);
+writeFileSync(join(fixture, 'cjs.cts'), typed + billTypes + workspaceTypes);
 execFileSync(
   'yarn',
   [
