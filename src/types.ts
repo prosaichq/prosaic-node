@@ -3084,6 +3084,7 @@ export interface operations {
                         systemRole?: string | null;
                         expectedUpdatedAt?: string;
                     }[];
+                    expectedWorkspaceId?: string;
                     description?: string;
                     includeSystemAccounts?: boolean;
                 };
@@ -3101,6 +3102,10 @@ export interface operations {
                             id: string;
                             name: string;
                             description: string | null;
+                            workspace: {
+                                id: string;
+                                name: string;
+                            };
                         };
                         meta?: {
                             count: number;
@@ -3136,6 +3141,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description A workspace mismatch or an account conflict. The request makes no changes. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        error: string;
+                        /** @example WORKSPACE_MISMATCH */
+                        code: string;
+                        details?: {
+                            /**
+                             * Format: uuid
+                             * @description Authenticated workspace ID on a workspace mismatch.
+                             */
+                            workspaceId?: string;
+                        };
+                    };
+                };
             };
         };
     };
@@ -12620,6 +12645,11 @@ export interface operations {
                                 subscriptionState: string;
                             }[];
                             hasConnectedBankAccounts: boolean;
+                            currentWorkspace: {
+                                id: string;
+                                name: string;
+                                country: string;
+                            } | null;
                         };
                         meta?: {
                             count: number;
