@@ -61,6 +61,10 @@ export type EntityAccountsListResponse = operations["entityAccounts.list"]['resp
 export type EntityAccountsListParams = NonNullable<operations["entityAccounts.list"]['parameters']['query']>;
 export type EntityAccountsCreateResponse = operations["entityAccounts.create"]['responses'][201]['content']['application/json'];
 export type EntityAccountsCreateParams = operations["entityAccounts.create"]['requestBody']['content']['application/json'];
+export type EntityAccountsApplyChangesResponse = operations["entityAccounts.applyChanges"]['responses'][200]['content']['application/json'];
+export type EntityAccountsApplyChangesParams = operations["entityAccounts.applyChanges"]['requestBody']['content']['application/json'];
+export type EntityAccountsPreviewChangesResponse = operations["entityAccounts.previewChanges"]['responses'][200]['content']['application/json'];
+export type EntityAccountsPreviewChangesParams = operations["entityAccounts.previewChanges"]['requestBody']['content']['application/json'];
 export type EntityAccountsRestoreResponse = operations["entityAccounts.restore"]['responses'][200]['content']['application/json'];
 export type EntityAccountsDelResponse = operations["entityAccounts.del"]['responses'][200]['content']['application/json'];
 export type EntityAccountsResetResponse = operations["entityAccounts.reset"]['responses'][200]['content']['application/json'];
@@ -671,6 +675,33 @@ export class EntityAccountsResource {
    */
   create(entityId: string, params: EntityAccountsCreateParams, options: RequestOptions = {}): APIPromise<EntityAccountsCreateResponse> {
     return new APIPromise(this.transport.request<EntityAccountsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts`, { body: params }, options));
+  }
+
+  /**
+   * Apply a reviewed batch of entity chart changes
+   * Submit the changes reviewed with the preview endpoint and its preview token.
+   * All changes are applied in one transaction. Requires entity edit permission
+   * and create permission if the batch creates accounts. For the same idempotency
+   * key and changes, successful retries return the original result, even if the
+   * preview expired. A key already used for different changes is refused.
+   * Each batch accepts up to 250 changes in total, including up to 50 creations.
+   *
+   */
+  applyChanges(entityId: string, params: EntityAccountsApplyChangesParams, options: RequestOptions = {}): APIPromise<EntityAccountsApplyChangesResponse> {
+    return new APIPromise(this.transport.request<EntityAccountsApplyChangesResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts/bulk`, { body: params }, options));
+  }
+
+  /**
+   * Preview a batch of entity chart changes
+   * Resolve updates and removals using current Prosaic account codes on this entity.
+   * Returns before and after values and a proof required by bulk apply. No changes
+   * are saved. Requires entity edit permission and create permission if the batch
+   * creates accounts. The preview token is valid for 30 minutes.
+   * Each batch accepts up to 250 changes in total, including up to 50 creations.
+   *
+   */
+  previewChanges(entityId: string, params: EntityAccountsPreviewChangesParams, options: RequestOptions = {}): APIPromise<EntityAccountsPreviewChangesResponse> {
+    return new APIPromise(this.transport.request<EntityAccountsPreviewChangesResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts/bulk/preview`, { body: params }, options));
   }
 
   /**

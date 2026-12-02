@@ -590,6 +590,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/v1/entities/{entityId}/charts/bulk/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview a batch of entity chart changes
+         * @description Resolve updates and removals using current Prosaic account codes on this entity.
+         *     Returns before and after values and a proof required by bulk apply. No changes
+         *     are saved. Requires entity edit permission and create permission if the batch
+         *     creates accounts. The preview token is valid for 30 minutes.
+         *     Each batch accepts up to 250 changes in total, including up to 50 creations.
+         */
+        post: operations["entityAccounts.previewChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/v1/entities/{entityId}/charts/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a reviewed batch of entity chart changes
+         * @description Submit the changes reviewed with the preview endpoint and its preview token.
+         *     All changes are applied in one transaction. Requires entity edit permission
+         *     and create permission if the batch creates accounts. For the same idempotency
+         *     key and changes, successful retries return the original result, even if the
+         *     preview expired. A key already used for different changes is refused.
+         *     Each batch accepts up to 250 changes in total, including up to 50 creations.
+         */
+        post: operations["entityAccounts.applyChanges"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/v1/entities/{entityId}/charts/excluded/{templateAccountId}/restore": {
         parameters: {
             query?: never;
@@ -2308,6 +2357,15 @@ export interface components {
             name: string;
             status: string;
         } | null;
+        WorkspaceMismatchError: {
+            error: string;
+            /** @enum {string} */
+            code: "WORKSPACE_MISMATCH";
+            details: {
+                /** Format: uuid */
+                workspaceId: string;
+            };
+        };
     };
     responses: never;
     parameters: never;
@@ -3581,6 +3639,7 @@ export interface operations {
                     tradingName?: string;
                     sendInvite?: boolean;
                     message?: string;
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -3644,6 +3703,15 @@ export interface operations {
                         error?: string;
                         code?: string;
                     };
+                };
+            };
+            /** @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMismatchError"];
                 };
             };
             /** @description Invitation email rate limit exceeded */
@@ -5293,6 +5361,288 @@ export interface operations {
             };
             /** @description Account not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "entityAccounts.previewChanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedTemplateId: string | null;
+                    updates?: {
+                        code: string;
+                        changes: {
+                            name?: string;
+                            description?: string | null;
+                            taxCode?: string;
+                            mappedCode?: string | null;
+                            code?: string;
+                            reporting?: {
+                                groupKey: string;
+                                categoryKey: string | null;
+                            };
+                        };
+                    }[];
+                    creations?: {
+                        code: string;
+                        name: string;
+                        taxCode: string;
+                        reporting: {
+                            groupKey: string;
+                            categoryKey: string | null;
+                        };
+                        description?: string | null;
+                        mappedCode?: string | null;
+                    }[];
+                    removals?: {
+                        code: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            previewToken: string;
+                            counts: {
+                                updates: number;
+                                creations: number;
+                                removals: number;
+                            };
+                            updates: {
+                                before: {
+                                    code: string;
+                                    name: string;
+                                    description: string | null;
+                                    mappedCode: string | null;
+                                    taxCode: string;
+                                    reporting: {
+                                        groupKey: string;
+                                        categoryKey: string | null;
+                                    } | null;
+                                };
+                                after: {
+                                    code: string;
+                                    name: string;
+                                    description: string | null;
+                                    mappedCode: string | null;
+                                    taxCode: string;
+                                    reporting: {
+                                        groupKey: string;
+                                        categoryKey: string | null;
+                                    } | null;
+                                };
+                            }[];
+                            creations: {
+                                code: string;
+                                name: string;
+                                description: string | null;
+                                mappedCode: string | null;
+                                taxCode: string;
+                                reporting: {
+                                    groupKey: string;
+                                    categoryKey: string | null;
+                                } | null;
+                            }[];
+                            removals: {
+                                code: string;
+                                name: string;
+                                description: string | null;
+                                mappedCode: string | null;
+                                taxCode: string;
+                                reporting: {
+                                    groupKey: string;
+                                    categoryKey: string | null;
+                                } | null;
+                            }[];
+                        };
+                        meta?: {
+                            count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request or blocked chart rows */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token is restricted to a different entity or to reads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entity not found or required permission missing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Template or chart input policy changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Failed to preview the chart changes */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Chart input or permission policy unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "entityAccounts.applyChanges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedTemplateId: string | null;
+                    previewToken: string;
+                    idempotencyKey: string;
+                    updates?: {
+                        code: string;
+                        changes: {
+                            name?: string;
+                            description?: string | null;
+                            taxCode?: string;
+                            mappedCode?: string | null;
+                            code?: string;
+                            reporting?: {
+                                groupKey: string;
+                                categoryKey: string | null;
+                            };
+                        };
+                    }[];
+                    creations?: {
+                        code: string;
+                        name: string;
+                        taxCode: string;
+                        reporting: {
+                            groupKey: string;
+                            categoryKey: string | null;
+                        };
+                        description?: string | null;
+                        mappedCode?: string | null;
+                    }[];
+                    removals?: {
+                        code: string;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            counts: {
+                                updates: number;
+                                creations: number;
+                                removals: number;
+                            };
+                            createdAccountIds: string[];
+                        };
+                        meta?: {
+                            count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token is restricted to a different entity or to reads */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entity not found or required permission missing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale preview */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Failed to apply chart changes */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Chart input or permission policy unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11697,6 +12047,7 @@ export interface operations {
                     companyNumber?: string;
                     autoCreateGstReturns?: boolean;
                     areGstReportsAutomated?: boolean;
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -11850,18 +12201,19 @@ export interface operations {
                 };
             };
             /**
-             * @description One or more of the supplied `bankAccountIds` is already linked to a
-             *     different entity (`BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY`). Bank
-             *     accounts may only be linked while unassigned.
+             * @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).
+             *     One or more of the supplied bankAccountIds is already linked to a different entity
+             *     (BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY).
              */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        error?: string;
-                        code?: string;
+                    "application/json": components["schemas"]["WorkspaceMismatchError"] | {
+                        error: string;
+                        /** @enum {string} */
+                        code: "BANK_ACCOUNT_ASSIGNED_TO_DIFFERENT_ENTITY";
                     };
                 };
             };
@@ -13095,6 +13447,7 @@ export interface operations {
                     targetType?: "bank_transaction";
                     /** @enum {string} */
                     source?: "ai" | "manual" | "duplicate" | "transactions_filters" | "transactions_reconcile" | "dimension_proposal" | "demo_seed";
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -13179,6 +13532,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMismatchError"];
+                };
             };
             /**
              * @description Rule failed service-level validation against workspace data
@@ -13597,6 +13959,7 @@ export interface operations {
                     isEnabled?: boolean;
                     autoApproveWrites?: boolean;
                     emailTo?: string | null;
+                    expectedWorkspaceId?: string;
                 };
             };
         };
@@ -13660,12 +14023,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Workspace is at its scheduled-task limit */
+            /**
+             * @description The authenticated workspace differs from expectedWorkspaceId (WORKSPACE_MISMATCH).
+             *     The workspace has reached its scheduled-task limit (TASK_LIMIT_EXCEEDED).
+             */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["WorkspaceMismatchError"] | {
+                        error: string;
+                        /** @enum {string} */
+                        code: "TASK_LIMIT_EXCEEDED";
+                    };
+                };
             };
             /** @description Internal server error */
             500: {
