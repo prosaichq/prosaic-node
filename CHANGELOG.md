@@ -2,6 +2,7 @@
 
 ## 0.1.0-alpha.3 (unreleased)
 
+- Added `entityAccounts.previewChanges()` and `entityAccounts.applyChanges()` to review and apply up to 250 entity chart updates, custom creations and template account hides in total, including up to 50 creations. Updates and hides use the current account code. Apply requires the preview token and a caller-supplied `idempotencyKey`, and returns counts and the IDs of created accounts. An identical retry returns the original result.
 - `transactions.reconcile()` accepts `invoiceId` in place of `assignment` to record a bank receipt as a payment of a finalised invoice. The invoice codes the journal. A part payment leaves the rest owing, a full payment marks the invoice paid, and an overpayment keeps the excess as the customer's credit. Send `assignment` or `invoiceId`, not both. Both `reconcile()` and `reconcileBulk()` reject an invoice that is unknown, not finalised or in another entity with `400 INVOICE_NOT_RECONCILABLE`, and a payment the invoice cannot take (money out, nothing left owing) with `400 INVOICE_PAYMENT_REJECTED`. Writes are never retried automatically.
 - `clients.listBankAccounts()` returns each account's last-synced `balance` (`current`, `available`, `limit` as decimal strings, plus `currency`, `overdrawn` and `asAt`), or `null` when the feed has not reported one.
 - `fixedAssets.import()` results for `created` and `exists` rows include the saved asset's values and current `bookValue`, so a register can be checked before `fixedAssets.activate()`.
