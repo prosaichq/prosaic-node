@@ -2517,6 +2517,9 @@
                       "additionalProperties": false
                     }
                   },
+                  "expectedWorkspaceId": {
+                    "type": "string"
+                  },
                   "description": {
                     "type": "string"
                   },
@@ -2553,12 +2556,29 @@
                         "description": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "workspace": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "name"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
                         "id",
                         "name",
-                        "description"
+                        "description",
+                        "workspace"
                       ],
                       "additionalProperties": false
                     },
@@ -2630,6 +2650,39 @@
           },
           "401": {
             "description": "Unauthorized"
+          },
+          "409": {
+            "description": "A workspace mismatch or an account conflict. The request makes no changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "code"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "WORKSPACE_MISMATCH"
+                    },
+                    "details": {
+                      "type": "object",
+                      "properties": {
+                        "workspaceId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Authenticated workspace ID on a workspace mismatch."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "operationId": "charts.create",

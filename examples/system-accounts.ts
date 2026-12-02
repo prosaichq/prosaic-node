@@ -26,8 +26,12 @@ export async function createChartWithSystemAccounts(
   }
   const { data: chart } = await client.charts.create({
     name: 'Firm chart',
+    expectedWorkspaceId: taxonomy.workspaceId,
     includeSystemAccounts: !taxonomy.reportingInputsEnabled,
     accounts,
   });
+  if (chart.workspace.id !== taxonomy.workspaceId) {
+    throw new Error('The created chart is in a different workspace than expected');
+  }
   return chart.id;
 }
