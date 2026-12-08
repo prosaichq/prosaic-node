@@ -25548,12 +25548,11 @@
             "name": "groupBy",
             "in": "query",
             "required": false,
-            "description": "How to group accounts. Use `reportGroup` for saved report groups in the entity's country order. Each group's `type` is its stable key and `name` is its label. Accounts without a saved group appear together under `unassigned`. Use `none` to group rows yourself.\n**Deprecated.** Use `groupBy=reportGroup` in place of `groupBy=subtype`.\n",
+            "description": "How to group accounts. Use `reportGroup` for saved report groups in the entity's country order. Each group's `type` is its stable key and `name` is its label. Accounts without a saved group appear together under `unassigned`. Use `none` to group rows yourself.\n",
             "schema": {
               "type": "string",
               "enum": [
                 "type",
-                "subtype",
                 "reportGroup",
                 "none"
               ]
@@ -25751,9 +25750,6 @@
                                         "Liability"
                                       ]
                                     },
-                                    "accountSubtype": {
-                                      "type": "string"
-                                    },
                                     "reportGroupKey": {
                                       "type": "string",
                                       "nullable": true
@@ -25835,7 +25831,6 @@
                                     "accountCode",
                                     "accountName",
                                     "accountType",
-                                    "accountSubtype",
                                     "debitBalance",
                                     "creditBalance",
                                     "netBalance",
@@ -26065,9 +26060,6 @@
                                         "Liability"
                                       ]
                                     },
-                                    "accountSubtype": {
-                                      "type": "string"
-                                    },
                                     "reportGroupKey": {
                                       "type": "string",
                                       "nullable": true
@@ -26150,7 +26142,6 @@
                                     "accountCode",
                                     "accountName",
                                     "accountType",
-                                    "accountSubtype",
                                     "debitBalance",
                                     "creditBalance",
                                     "netBalance",
@@ -26236,7 +26227,7 @@
             }
           },
           "400": {
-            "description": "Bad request - invalid query parameters or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION)."
+            "description": "Bad request - invalid query parameters, retired subtype grouping (GROUP_BY_RETIRED), or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION)."
           },
           "401": {
             "description": "Unauthorized - Invalid or missing API key"

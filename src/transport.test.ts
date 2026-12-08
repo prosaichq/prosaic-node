@@ -1,5 +1,5 @@
-import Prosaic, { type ChartsUpdateParams } from './index.js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import Prosaic, { type ChartsUpdateParams, type ReportsTrialBalanceParams } from './index.js';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Transport } from './transport.js';
 import { AuthenticationError, APIError, ConnectionError, TimeoutError } from './errors.js';
 
@@ -31,6 +31,9 @@ describe('HTTP transport', () => {
 
     const result = await client.reports.trialBalance('entity/id', { groupBy: 'reportGroup' });
 
+    expectTypeOf<Extract<ReportsTrialBalanceParams['groupBy'], 'subtype'>>().toBeNever();
+    type Account = (typeof result)['accountGroups'][number]['accounts'][number];
+    expectTypeOf<Extract<keyof Account, 'accountSubtype'>>().toBeNever();
     expect(result.accountGroups[0]?.accounts[0]?.reportGroup).toEqual(account.reportGroup);
     expect(result.accountGroups[0]?.accounts[0]?.reportCategory).toEqual(account.reportCategory);
     expect(result.accountGroups[0]?.accounts[0]?.netBalance).toBe('7500.01');

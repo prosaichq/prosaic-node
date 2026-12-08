@@ -11757,11 +11757,8 @@ export interface operations {
                 movementStartDate?: string;
                 /** @description End date for movement mode. */
                 movementEndDate?: string;
-                /**
-                 * @description How to group accounts. Use `reportGroup` for saved report groups in the entity's country order. Each group's `type` is its stable key and `name` is its label. Accounts without a saved group appear together under `unassigned`. Use `none` to group rows yourself.
-                 *     **Deprecated.** Use `groupBy=reportGroup` in place of `groupBy=subtype`.
-                 */
-                groupBy?: "type" | "subtype" | "reportGroup" | "none";
+                /** @description How to group accounts. Use `reportGroup` for saved report groups in the entity's country order. Each group's `type` is its stable key and `name` is its label. Accounts without a saved group appear together under `unassigned`. Use `none` to group rows yourself. */
+                groupBy?: "type" | "reportGroup" | "none";
                 /** @description Include accounts with zero balances */
                 includeZeroBalances?: "true" | "false";
                 /** @description Whether to include comparison columns */
@@ -11820,7 +11817,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Equity" | "Revenue" | "Expense" | "Asset" | "Liability";
-                                accountSubtype: string;
                                 reportGroupKey?: string | null;
                                 reportGroupName?: string;
                                 reportCategoryKey?: string | null;
@@ -11908,7 +11904,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Equity" | "Revenue" | "Expense" | "Asset" | "Liability";
-                                accountSubtype: string;
                                 reportGroupKey?: string | null;
                                 reportGroupName?: string;
                                 reportCategoryKey?: string | null;
@@ -11956,7 +11951,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - invalid query parameters or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
+            /** @description Bad request - invalid query parameters, retired subtype grouping (GROUP_BY_RETIRED), or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
             400: {
                 headers: {
                     [name: string]: unknown;
