@@ -10051,7 +10051,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10080,7 +10079,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10109,7 +10107,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10178,7 +10175,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10219,7 +10215,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10260,7 +10255,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10646,7 +10640,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10684,7 +10677,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10722,7 +10714,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10760,7 +10751,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */

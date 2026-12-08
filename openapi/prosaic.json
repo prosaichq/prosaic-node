@@ -20622,9 +20622,6 @@
                                                 "Liability"
                                               ]
                                             },
-                                            "accountSubtype": {
-                                              "type": "string"
-                                            },
                                             "earningsType": {
                                               "type": "string",
                                               "enum": [
@@ -20650,7 +20647,6 @@
                                             "accountCode",
                                             "accountName",
                                             "accountType",
-                                            "accountSubtype",
                                             "balance",
                                             "totalCredit",
                                             "totalDebit"
@@ -20732,9 +20728,6 @@
                                                 "Liability"
                                               ]
                                             },
-                                            "accountSubtype": {
-                                              "type": "string"
-                                            },
                                             "earningsType": {
                                               "type": "string",
                                               "enum": [
@@ -20760,7 +20753,6 @@
                                             "accountCode",
                                             "accountName",
                                             "accountType",
-                                            "accountSubtype",
                                             "balance",
                                             "totalCredit",
                                             "totalDebit"
@@ -20842,9 +20834,6 @@
                                                 "Liability"
                                               ]
                                             },
-                                            "accountSubtype": {
-                                              "type": "string"
-                                            },
                                             "earningsType": {
                                               "type": "string",
                                               "enum": [
@@ -20870,7 +20859,6 @@
                                             "accountCode",
                                             "accountName",
                                             "accountType",
-                                            "accountSubtype",
                                             "balance",
                                             "totalCredit",
                                             "totalDebit"
@@ -21098,9 +21086,6 @@
                                                 "Liability"
                                               ]
                                             },
-                                            "accountSubtype": {
-                                              "type": "string"
-                                            },
                                             "earningsType": {
                                               "type": "string",
                                               "enum": [
@@ -21127,7 +21112,6 @@
                                             "accountCode",
                                             "accountName",
                                             "accountType",
-                                            "accountSubtype",
                                             "balance",
                                             "totalCredit",
                                             "totalDebit"
@@ -21244,9 +21228,6 @@
                                                 "Liability"
                                               ]
                                             },
-                                            "accountSubtype": {
-                                              "type": "string"
-                                            },
                                             "earningsType": {
                                               "type": "string",
                                               "enum": [
@@ -21273,7 +21254,6 @@
                                             "accountCode",
                                             "accountName",
                                             "accountType",
-                                            "accountSubtype",
                                             "balance",
                                             "totalCredit",
                                             "totalDebit"
@@ -21390,9 +21370,6 @@
                                                 "Liability"
                                               ]
                                             },
-                                            "accountSubtype": {
-                                              "type": "string"
-                                            },
                                             "earningsType": {
                                               "type": "string",
                                               "enum": [
@@ -21419,7 +21396,6 @@
                                             "accountCode",
                                             "accountName",
                                             "accountType",
-                                            "accountSubtype",
                                             "balance",
                                             "totalCredit",
                                             "totalDebit"
@@ -22464,9 +22440,6 @@
                                   "Expense"
                                 ]
                               },
-                              "accountSubtype": {
-                                "type": "string"
-                              },
                               "totalCredit": {
                                 "type": "string",
                                 "description": "Exact decimal serialized as a string. Use Decimal.js for arithmetic."
@@ -22519,7 +22492,6 @@
                               "accountCode",
                               "accountName",
                               "accountType",
-                              "accountSubtype",
                               "totalCredit",
                               "totalDebit",
                               "balance"
@@ -22587,9 +22559,6 @@
                                   "Expense"
                                 ]
                               },
-                              "accountSubtype": {
-                                "type": "string"
-                              },
                               "totalCredit": {
                                 "type": "string",
                                 "description": "Exact decimal serialized as a string. Use Decimal.js for arithmetic."
@@ -22642,7 +22611,6 @@
                               "accountCode",
                               "accountName",
                               "accountType",
-                              "accountSubtype",
                               "totalCredit",
                               "totalDebit",
                               "balance"
@@ -22710,9 +22678,6 @@
                                   "Expense"
                                 ]
                               },
-                              "accountSubtype": {
-                                "type": "string"
-                              },
                               "totalCredit": {
                                 "type": "string",
                                 "description": "Exact decimal serialized as a string. Use Decimal.js for arithmetic."
@@ -22765,7 +22730,6 @@
                               "accountCode",
                               "accountName",
                               "accountType",
-                              "accountSubtype",
                               "totalCredit",
                               "totalDebit",
                               "balance"
@@ -22833,9 +22797,6 @@
                                   "Expense"
                                 ]
                               },
-                              "accountSubtype": {
-                                "type": "string"
-                              },
                               "totalCredit": {
                                 "type": "string",
                                 "description": "Exact decimal serialized as a string. Use Decimal.js for arithmetic."
@@ -22888,7 +22849,6 @@
                               "accountCode",
                               "accountName",
                               "accountType",
-                              "accountSubtype",
                               "totalCredit",
                               "totalDebit",
                               "balance"
