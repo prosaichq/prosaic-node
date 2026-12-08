@@ -1,4 +1,8 @@
-import Prosaic, { type ChartsUpdateParams, type ReportsTrialBalanceParams } from './index.js';
+import Prosaic, {
+  type ChartsUpdateParams,
+  type EntityAccountsListResponse,
+  type ReportsTrialBalanceParams,
+} from './index.js';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Transport } from './transport.js';
 import { AuthenticationError, APIError, ConnectionError, TimeoutError } from './errors.js';
@@ -69,6 +73,9 @@ describe('HTTP transport', () => {
     const updated = await client.charts.update('chart/id', params);
     expect(updated.data.id).toBe('chart/id');
     const result = await client.charts.listAccounts('chart/id');
+    type TemplateAccount = (typeof result)['data'][number];
+    type EntityAccount = EntityAccountsListResponse['data'][number];
+    expectTypeOf<Extract<keyof TemplateAccount | keyof EntityAccount, 'subtype'>>().toBeNever();
     expect(result.data[0]?.systemRole).toBe('GST');
     expect(result.data[1]?.systemRole).toBeNull();
   });

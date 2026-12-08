@@ -105,7 +105,7 @@ export interface paths {
          * Get chart of accounts template accounts
          * @description Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.
          *
-         *     Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. subtype remains the legacy compatibility value, independent of report placement. Hidden global suggestions have systemRole=null and no saved report assignment.
+         *     Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. Hidden global suggestions have systemRole=null and no saved report assignment.
          *
          *     **Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.
          *
@@ -175,16 +175,8 @@ export interface paths {
         put?: never;
         /**
          * Create a chart of accounts template
-         * @description Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-         *     In nonactivated workspaces, creates a chart from global definitions. Every system global
-         *     account (see `GET /api/public/v1/global-accounts`, `isSystem: true`) must be present
-         *     in `accounts` with `isIncluded: true` — otherwise the request fails with
-         *     `SYSTEM_ACCOUNT_VALIDATION` listing all missing accounts. Set
-         *     `includeSystemAccounts: true` to have any omitted system accounts added
-         *     automatically from their global definitions. Requires API key authentication.
-         *
-         *     **Tax codes**: Send a machine code for the workspace country, such as `NZ_GST_15_INC`.
-         *     Activated workspaces require a code on each included row. Legacy inputs may omit `taxCode`.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         *     Supply the required system roles explicitly. Included rows need the machine tax code for the workspace country.
          *
          *     **Description defaults**: `description` is optional per account; omitting it (or null) leaves
          *     the account description empty.
@@ -581,7 +573,7 @@ export interface paths {
         put?: never;
         /**
          * Update an entity account
-         * @description Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
+         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.
          */
         post: operations["entityAccounts.update"];
         delete?: never;
@@ -669,13 +661,13 @@ export interface paths {
         };
         /**
          * List chart of accounts for an entity
-         * @description Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification; subtype remains the legacy compatibility value and may differ from current report placement. Null category with a saved group is valid.
+         * @description Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification. Null category with a saved group is valid.
          */
         get: operations["entityAccounts.list"];
         put?: never;
         /**
-         * Create a child account in the chart of accounts
-         * @description Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
+         * Create an independently classified entity chart account
+         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Legacy parent references are rejected with CHART_INPUT_CONTRACT_MISMATCH. Type derives from the report group.
          */
         post: operations["entityAccounts.create"];
         delete?: never;
@@ -2421,7 +2413,7 @@ export interface components {
             key: string;
             name: string;
         } | null;
-        /** @description Saved reporting placement, independent of the legacy subtype; null when unassigned. */
+        /** @description Saved reporting placement. Null when unassigned. */
         ReportGroupSummary: {
             /** Format: uuid */
             id: string;
@@ -2716,7 +2708,7 @@ export interface operations {
                 includeHidden?: boolean;
                 /** @description Return the template version and pagination with an empty data array. Use templateUpdatedAt as the saved template version when writing. */
                 summary?: boolean;
-                /** @description Include the full versioned update payload for a complete, activated template the caller can configure. The editable field is null if no such payload is available. */
+                /** @description Include the full versioned update payload for a complete template the caller can configure. The editable field is null if no such payload is available. */
                 editable?: boolean;
                 /** @description Page number (starts at 1). Ignored when includeHidden=true. */
                 page?: number;
@@ -2768,7 +2760,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -2827,7 +2818,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -2891,7 +2881,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -3143,7 +3132,6 @@ export interface operations {
                         name: string;
                         isIncluded: boolean;
                         type?: string;
-                        subtype?: string | null;
                         /** @enum {string|null} */
                         taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                         description?: string | null;
@@ -3178,6 +3166,7 @@ export interface operations {
                                 id: string;
                                 name: string;
                             };
+                            accountCount: number;
                         };
                         meta?: {
                             count: number;
@@ -3291,7 +3280,6 @@ export interface operations {
                                 code: string;
                                 name: string;
                                 type: string;
-                                subtype: string;
                                 reportGroup: {
                                     id: string;
                                     key: string;
@@ -3471,7 +3459,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -4296,7 +4283,6 @@ export interface operations {
                                 code: string;
                                 name: string;
                                 type: string;
-                                subtype: string;
                                 reportGroup: {
                                     id: string;
                                     key: string;
@@ -5403,7 +5389,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -5814,7 +5799,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -5937,7 +5921,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -5968,26 +5951,22 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - validation error or business rule violation */
+            /** @description Invalid account fields or reporting assignment */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description Error message */
-                        error?: string;
-                        /** @description Error code */
-                        code?: string;
-                        /** @description Additional error details (for template conflicts) */
+                        error: string;
+                        code: string;
                         details?: {
-                            templateAccountId?: string;
-                            isExcluded?: boolean;
+                            [key: string]: unknown;
                         };
                     };
                 };
             };
-            /** @description Forbidden - No access to the specified entity */
+            /** @description The caller cannot create accounts for this entity */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5999,39 +5978,19 @@ export interface operations {
                     };
                 };
             };
-            /** @description Parent account not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "error": "Parent account not found",
-                     *       "code": "PARENT_NOT_FOUND"
-                     *     }
-                     */
-                    "application/json": {
-                        error?: string;
-                        code?: string;
-                    };
-                };
-            };
-            /** @description Conflict - account code already exists */
+            /** @description Duplicate account code or legacy chart input contract */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "error": "Account with code 2030.100 already exists in this entity",
-                     *       "code": "DUPLICATE_CODE"
-                     *     }
-                     */
                     "application/json": {
-                        error?: string;
-                        code?: string;
+                        error: string;
+                        code: string;
+                        discoveryPath?: string;
+                        details?: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
@@ -6040,12 +5999,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        error?: string;
-                        code?: string;
-                    };
-                };
+                content?: never;
             };
         };
     };
@@ -8129,7 +8083,6 @@ export interface operations {
                             accountMappedCode: string | null;
                             accountName: string;
                             accountType: string;
-                            accountSubtype: string;
                             beginningBalance: string;
                             endingBalance: string;
                             totalDebits: string;
@@ -8184,6 +8137,19 @@ export interface operations {
                                     };
                                 };
                             }[];
+                            reportGroup: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                                accountType: string;
+                            } | null;
+                            reportCategory: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                            } | null;
                         }[];
                         totals: {
                             totalDebits: string;
@@ -8268,7 +8234,19 @@ export interface operations {
                                 accountMappedCode: string | null;
                                 accountName: string;
                                 accountType: string;
-                                accountSubtype: string;
+                                reportGroup: {
+                                    id: string;
+                                    key: string;
+                                    name: string;
+                                    status: string;
+                                    accountType: string;
+                                } | null;
+                                reportCategory: {
+                                    id: string;
+                                    key: string;
+                                    name: string;
+                                    status: string;
+                                } | null;
                             };
                             id: string;
                             journalId: string;
@@ -11003,7 +10981,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -11390,7 +11367,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -12042,7 +12018,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -12227,7 +12202,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;

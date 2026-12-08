@@ -585,7 +585,7 @@
       "ReportGroupSummary": {
         "type": "object",
         "nullable": true,
-        "description": "Saved reporting placement, independent of the legacy subtype; null when unassigned.",
+        "description": "Saved reporting placement. Null when unassigned.",
         "required": [
           "id",
           "key",
@@ -1158,7 +1158,7 @@
     "/api/public/v1/charts/{chartId}": {
       "get": {
         "summary": "Get chart of accounts template accounts",
-        "description": "Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.\n\nEach included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. subtype remains the legacy compatibility value, independent of report placement. Hidden global suggestions have systemRole=null and no saved report assignment.\n\n**Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.\n\nTo fetch the chart of accounts for a specific entity (including bank-account-linked accounts and any custom accounts), use `GET /api/public/v1/entities/{entityId}/charts`. The bank-account-to-GL linkage is also embedded on each entity's bank account at `bankAccounts[].entityAccount` in the `GET /api/public/v1/entities` response.\n\n`taxCode` retains the display name (for example `\"No GST\"`). `taxCodeValue` is the stored machine code, or null when unset. Send the machine code as `taxCode` in writes.\n",
+        "description": "Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.\n\nEach included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. Hidden global suggestions have systemRole=null and no saved report assignment.\n\n**Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.\n\nTo fetch the chart of accounts for a specific entity (including bank-account-linked accounts and any custom accounts), use `GET /api/public/v1/entities/{entityId}/charts`. The bank-account-to-GL linkage is also embedded on each entity's bank account at `bankAccounts[].entityAccount` in the `GET /api/public/v1/entities` response.\n\n`taxCode` retains the display name (for example `\"No GST\"`). `taxCodeValue` is the stored machine code, or null when unset. Send the machine code as `taxCode` in writes.\n",
         "tags": [
           "Charts"
         ],
@@ -1198,7 +1198,7 @@
           {
             "name": "editable",
             "in": "query",
-            "description": "Include the full versioned update payload for a complete, activated template the caller can configure. The editable field is null if no such payload is available.",
+            "description": "Include the full versioned update payload for a complete template the caller can configure. The editable field is null if no such payload is available.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -1368,9 +1368,6 @@
                               "type": {
                                 "type": "string"
                               },
-                              "subtype": {
-                                "type": "string"
-                              },
                               "reportGroup": {
                                 "type": "object",
                                 "properties": {
@@ -1468,7 +1465,6 @@
                               "code",
                               "name",
                               "type",
-                              "subtype",
                               "reportGroup",
                               "reportCategory",
                               "taxCode",
@@ -1632,9 +1628,6 @@
                               "type": {
                                 "type": "string"
                               },
-                              "subtype": {
-                                "type": "string"
-                              },
                               "reportGroup": {
                                 "type": "object",
                                 "properties": {
@@ -1732,7 +1725,6 @@
                               "code",
                               "name",
                               "type",
-                              "subtype",
                               "reportGroup",
                               "reportCategory",
                               "taxCode",
@@ -1916,9 +1908,6 @@
                               "type": {
                                 "type": "string"
                               },
-                              "subtype": {
-                                "type": "string"
-                              },
                               "reportGroup": {
                                 "type": "object",
                                 "properties": {
@@ -2016,7 +2005,6 @@
                               "code",
                               "name",
                               "type",
-                              "subtype",
                               "reportGroup",
                               "reportCategory",
                               "taxCode",
@@ -2452,7 +2440,7 @@
       },
       "post": {
         "summary": "Create a chart of accounts template",
-        "description": "Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.\nIn nonactivated workspaces, creates a chart from global definitions. Every system global\naccount (see `GET /api/public/v1/global-accounts`, `isSystem: true`) must be present\nin `accounts` with `isIncluded: true` — otherwise the request fails with\n`SYSTEM_ACCOUNT_VALIDATION` listing all missing accounts. Set\n`includeSystemAccounts: true` to have any omitted system accounts added\nautomatically from their global definitions. Requires API key authentication.\n\n**Tax codes**: Send a machine code for the workspace country, such as `NZ_GST_15_INC`.\nActivated workspaces require a code on each included row. Legacy inputs may omit `taxCode`.\n\n**Description defaults**: `description` is optional per account; omitting it (or null) leaves\nthe account description empty.\n",
+        "description": "Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.\nSupply the required system roles explicitly. Included rows need the machine tax code for the workspace country.\n\n**Description defaults**: `description` is optional per account; omitting it (or null) leaves\nthe account description empty.\n",
         "tags": [
           "Charts"
         ],
@@ -2487,10 +2475,6 @@
                         },
                         "type": {
                           "type": "string"
-                        },
-                        "subtype": {
-                          "type": "string",
-                          "nullable": true
                         },
                         "taxCode": {
                           "type": "string",
@@ -2603,13 +2587,17 @@
                             "name"
                           ],
                           "additionalProperties": false
+                        },
+                        "accountCount": {
+                          "type": "number"
                         }
                       },
                       "required": [
                         "id",
                         "name",
                         "description",
-                        "workspace"
+                        "workspace",
+                        "accountCount"
                       ],
                       "additionalProperties": false
                     },
@@ -2900,9 +2888,6 @@
                               "type": {
                                 "type": "string"
                               },
-                              "subtype": {
-                                "type": "string"
-                              },
                               "reportGroup": {
                                 "type": "object",
                                 "properties": {
@@ -2999,7 +2984,6 @@
                               "code",
                               "name",
                               "type",
-                              "subtype",
                               "reportGroup",
                               "reportCategory",
                               "taxCode",
@@ -3390,9 +3374,6 @@
                                   "type": {
                                     "type": "string"
                                   },
-                                  "subtype": {
-                                    "type": "string"
-                                  },
                                   "reportGroup": {
                                     "type": "object",
                                     "properties": {
@@ -3489,7 +3470,6 @@
                                   "code",
                                   "name",
                                   "type",
-                                  "subtype",
                                   "reportGroup",
                                   "reportCategory",
                                   "taxCode",
@@ -5588,9 +5568,6 @@
                               "type": {
                                 "type": "string"
                               },
-                              "subtype": {
-                                "type": "string"
-                              },
                               "reportGroup": {
                                 "type": "object",
                                 "properties": {
@@ -5687,7 +5664,6 @@
                               "code",
                               "name",
                               "type",
-                              "subtype",
                               "reportGroup",
                               "reportCategory",
                               "taxCode",
@@ -8181,7 +8157,7 @@
     "/api/public/v1/entities/{entityId}/charts/{accountId}/update": {
       "post": {
         "summary": "Update an entity account",
-        "description": "Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.\n",
+        "description": "Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.\n",
         "tags": [
           "Charts"
         ],
@@ -8307,9 +8283,6 @@
                         "type": {
                           "type": "string"
                         },
-                        "subtype": {
-                          "type": "string"
-                        },
                         "reportGroup": {
                           "type": "object",
                           "properties": {
@@ -8406,7 +8379,6 @@
                         "code",
                         "name",
                         "type",
-                        "subtype",
                         "reportGroup",
                         "reportCategory",
                         "taxCode",
@@ -9270,7 +9242,7 @@
     "/api/public/v1/entities/{entityId}/charts": {
       "get": {
         "summary": "List chart of accounts for an entity",
-        "description": "Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification; subtype remains the legacy compatibility value and may differ from current report placement. Null category with a saved group is valid.",
+        "description": "Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification. Null category with a saved group is valid.",
         "tags": [
           "Charts"
         ],
@@ -9360,9 +9332,6 @@
                             "type": "string"
                           },
                           "type": {
-                            "type": "string"
-                          },
-                          "subtype": {
                             "type": "string"
                           },
                           "reportGroup": {
@@ -9461,7 +9430,6 @@
                           "code",
                           "name",
                           "type",
-                          "subtype",
                           "reportGroup",
                           "reportCategory",
                           "taxCode",
@@ -9568,8 +9536,8 @@
         "x-sdk-method": "list"
       },
       "post": {
-        "summary": "Create a child account in the chart of accounts",
-        "description": "Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.\n",
+        "summary": "Create an independently classified entity chart account",
+        "description": "Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Legacy parent references are rejected with CHART_INPUT_CONTRACT_MISMATCH. Type derives from the report group.",
         "tags": [
           "Charts"
         ],
@@ -9682,9 +9650,6 @@
                         "type": {
                           "type": "string"
                         },
-                        "subtype": {
-                          "type": "string"
-                        },
                         "reportGroup": {
                           "type": "object",
                           "properties": {
@@ -9781,7 +9746,6 @@
                         "code",
                         "name",
                         "type",
-                        "subtype",
                         "reportGroup",
                         "reportCategory",
                         "taxCode",
@@ -9813,44 +9777,30 @@
             }
           },
           "400": {
-            "description": "Bad request - validation error or business rule violation",
+            "description": "Invalid account fields or reporting assignment",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "error": {
-                      "type": "string",
-                      "description": "Error message"
+                      "type": "string"
                     },
                     "code": {
-                      "type": "string",
-                      "description": "Error code"
+                      "type": "string"
                     },
                     "details": {
                       "type": "object",
-                      "description": "Additional error details (for template conflicts)",
-                      "properties": {
-                        "templateAccountId": {
-                          "type": "string"
-                        },
-                        "isExcluded": {
-                          "type": "boolean"
-                        }
-                      }
-                    }
-                  }
-                },
-                "examples": {
-                  "invalidCodeFormat": {
-                    "summary": "Invalid code format",
-                    "value": {
-                      "error": "Child account code must start with \"2030.\" followed by a unique suffix",
-                      "code": "INVALID_CODE_FORMAT"
+                      "additionalProperties": true
                     }
                   },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                },
+                "examples": {
                   "templateConflict": {
-                    "summary": "Code conflicts with template account",
                     "value": {
                       "error": "Account code conflicts with template account",
                       "code": "TEMPLATE_CONFLICT",
@@ -9860,32 +9810,10 @@
                       }
                     }
                   },
-                  "grandchildNotAllowed": {
-                    "summary": "Cannot create grandchild account",
-                    "value": {
-                      "error": "Cannot create child account under \"Travel Expenses\" because it is already a child account. Only top-level accounts can have children.",
-                      "code": "GRANDCHILD_NOT_ALLOWED"
-                    }
-                  },
-                  "bankAccountParent": {
-                    "summary": "Cannot add children to bank accounts",
-                    "value": {
-                      "error": "Cannot add child accounts to bank account-linked account \"ANZ Business Account\"",
-                      "code": "BANK_ACCOUNT_PARENT"
-                    }
-                  },
                   "invalidTaxCode": {
-                    "summary": "Tax code not found",
                     "value": {
-                      "error": "Tax rate with code \"GST20\" not found for entity",
+                      "error": "Tax rate with code GST20 not found for entity",
                       "code": "INVALID_TAX_CODE"
-                    }
-                  },
-                  "parentRequired": {
-                    "summary": "Parent reference required",
-                    "value": {
-                      "error": "One of parentAccountId, parentAccountCode, or parentMappedCode is required",
-                      "code": "PARENT_REQUIRED"
                     }
                   }
                 }
@@ -9893,7 +9821,7 @@
             }
           },
           "403": {
-            "description": "Forbidden - No access to the specified entity",
+            "description": "The caller cannot create accounts for this entity",
             "content": {
               "application/json": {
                 "schema": {
@@ -9906,34 +9834,12 @@
                       "type": "string"
                     }
                   }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Parent account not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "example": {
-                  "error": "Parent account not found",
-                  "code": "PARENT_NOT_FOUND"
                 }
               }
             }
           },
           "409": {
-            "description": "Conflict - account code already exists",
+            "description": "Duplicate account code or legacy chart input contract",
             "content": {
               "application/json": {
                 "schema": {
@@ -9944,33 +9850,40 @@
                     },
                     "code": {
                       "type": "string"
+                    },
+                    "discoveryPath": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "error",
+                    "code"
+                  ]
+                },
+                "examples": {
+                  "duplicateCode": {
+                    "value": {
+                      "error": "Account with code 4100.100 already exists in this entity",
+                      "code": "DUPLICATE_CODE"
+                    }
+                  },
+                  "legacyInput": {
+                    "value": {
+                      "error": "Check the chart inputs against the available report groups and categories before saving.",
+                      "code": "CHART_INPUT_CONTRACT_MISMATCH",
+                      "discoveryPath": "/api/public/v1/entities/550e8400-e29b-41d4-a716-446655440000/report-categories"
                     }
                   }
-                },
-                "example": {
-                  "error": "Account with code 2030.100 already exists in this entity",
-                  "code": "DUPLICATE_CODE"
                 }
               }
             }
           },
           "500": {
-            "description": "Internal server error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "string"
-                    },
-                    "code": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            }
+            "description": "Internal server error"
           }
         },
         "operationId": "entityAccounts.create",
@@ -15426,9 +15339,6 @@
                           "accountType": {
                             "type": "string"
                           },
-                          "accountSubtype": {
-                            "type": "string"
-                          },
                           "beginningBalance": {
                             "type": "string"
                           },
@@ -15636,6 +15546,60 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "reportGroup": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "accountType": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name",
+                              "status",
+                              "accountType"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
+                          },
+                          "reportCategory": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "key",
+                              "name",
+                              "status"
+                            ],
+                            "additionalProperties": false,
+                            "nullable": true
                           }
                         },
                         "required": [
@@ -15644,13 +15608,14 @@
                           "accountMappedCode",
                           "accountName",
                           "accountType",
-                          "accountSubtype",
                           "beginningBalance",
                           "endingBalance",
                           "totalDebits",
                           "totalCredits",
                           "netMovement",
-                          "entries"
+                          "entries",
+                          "reportGroup",
+                          "reportCategory"
                         ],
                         "additionalProperties": false
                       }
@@ -15857,8 +15822,59 @@
                               "accountType": {
                                 "type": "string"
                               },
-                              "accountSubtype": {
-                                "type": "string"
+                              "reportGroup": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string"
+                                  },
+                                  "accountType": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "key",
+                                  "name",
+                                  "status",
+                                  "accountType"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
+                              },
+                              "reportCategory": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "status": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "key",
+                                  "name",
+                                  "status"
+                                ],
+                                "additionalProperties": false,
+                                "nullable": true
                               }
                             },
                             "required": [
@@ -15867,7 +15883,8 @@
                               "accountMappedCode",
                               "accountName",
                               "accountType",
-                              "accountSubtype"
+                              "reportGroup",
+                              "reportCategory"
                             ],
                             "additionalProperties": false
                           },
@@ -23230,9 +23247,6 @@
                                   "type": {
                                     "type": "string"
                                   },
-                                  "subtype": {
-                                    "type": "string"
-                                  },
                                   "reportGroup": {
                                     "type": "object",
                                     "properties": {
@@ -23329,7 +23343,6 @@
                                   "code",
                                   "name",
                                   "type",
-                                  "subtype",
                                   "reportGroup",
                                   "reportCategory",
                                   "taxCode",
@@ -24268,9 +24281,6 @@
                                       "type": {
                                         "type": "string"
                                       },
-                                      "subtype": {
-                                        "type": "string"
-                                      },
                                       "reportGroup": {
                                         "type": "object",
                                         "properties": {
@@ -24367,7 +24377,6 @@
                                       "code",
                                       "name",
                                       "type",
-                                      "subtype",
                                       "reportGroup",
                                       "reportCategory",
                                       "taxCode",
@@ -26425,9 +26434,6 @@
                                     "type": {
                                       "type": "string"
                                     },
-                                    "subtype": {
-                                      "type": "string"
-                                    },
                                     "reportGroup": {
                                       "type": "object",
                                       "properties": {
@@ -26524,7 +26530,6 @@
                                     "code",
                                     "name",
                                     "type",
-                                    "subtype",
                                     "reportGroup",
                                     "reportCategory",
                                     "taxCode",
@@ -27086,9 +27091,6 @@
                                   "type": {
                                     "type": "string"
                                   },
-                                  "subtype": {
-                                    "type": "string"
-                                  },
                                   "reportGroup": {
                                     "type": "object",
                                     "properties": {
@@ -27185,7 +27187,6 @@
                                   "code",
                                   "name",
                                   "type",
-                                  "subtype",
                                   "reportGroup",
                                   "reportCategory",
                                   "taxCode",

@@ -207,16 +207,8 @@ export class ChartsResource {
 
   /**
    * Create a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-   * In nonactivated workspaces, creates a chart from global definitions. Every system global
-   * account (see `GET /api/public/v1/global-accounts`, `isSystem: true`) must be present
-   * in `accounts` with `isIncluded: true` — otherwise the request fails with
-   * `SYSTEM_ACCOUNT_VALIDATION` listing all missing accounts. Set
-   * `includeSystemAccounts: true` to have any omitted system accounts added
-   * automatically from their global definitions. Requires API key authentication.
-   *
-   * **Tax codes**: Send a machine code for the workspace country, such as `NZ_GST_15_INC`.
-   * Activated workspaces require a code on each included row. Legacy inputs may omit `taxCode`.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Supply the required system roles explicitly. Included rows need the machine tax code for the workspace country.
    *
    * **Description defaults**: `description` is optional per account; omitting it (or null) leaves
    * the account description empty.
@@ -230,7 +222,7 @@ export class ChartsResource {
    * Get chart of accounts template accounts
    * Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.
    *
-   * Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. subtype remains the legacy compatibility value, independent of report placement. Hidden global suggestions have systemRole=null and no saved report assignment.
+   * Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. Hidden global suggestions have systemRole=null and no saved report assignment.
    *
    * **Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.
    *
@@ -666,16 +658,15 @@ export class EntityAccountsResource {
   constructor(private readonly transport: Transport) {}
   /**
    * List chart of accounts for an entity
-   * Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification; subtype remains the legacy compatibility value and may differ from current report placement. Null category with a saved group is valid.
+   * Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification. Null category with a saved group is valid.
    */
   list(entityId: string, params: EntityAccountsListParams = {}, options: RequestOptions = {}): APIListPromise<EntityAccountsListResponse> {
     return new APIListPromise(this.transport.request<EntityAccountsListResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/charts`, { query: params }, options));
   }
 
   /**
-   * Create a child account in the chart of accounts
-   * Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
-   *
+   * Create an independently classified entity chart account
+   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Legacy parent references are rejected with CHART_INPUT_CONTRACT_MISMATCH. Type derives from the report group.
    */
   create(entityId: string, params: EntityAccountsCreateParams, options: RequestOptions = {}): APIPromise<EntityAccountsCreateResponse> {
     return new APIPromise(this.transport.request<EntityAccountsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts`, { body: params }, options));
@@ -735,7 +726,7 @@ export class EntityAccountsResource {
 
   /**
    * Update an entity account
-   * Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
+   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.
    *
    */
   update(entityId: string, accountId: string, params: EntityAccountsUpdateParams = {}, options: RequestOptions = {}): APIPromise<EntityAccountsUpdateResponse> {

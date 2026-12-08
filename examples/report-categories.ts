@@ -23,6 +23,5 @@ for (const group of taxonomy.groups.filter((group) => group.isAssignable)) {
 const { data: accounts } = await client.entityAccounts.list(entityId);
 for (const account of accounts) {
   // A saved group with a null category is a valid group-only assignment.
-  // subtype remains legacy compatibility data; use reportGroup for reporting.
   console.log(account.id, account.reportGroup?.key, account.reportCategory?.key);
 }
