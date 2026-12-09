@@ -14541,8 +14541,9 @@ export interface operations {
                 };
             };
             /**
-             * @description Validation failed (VALIDATION_ERROR), or a template ID is not in
-             *     this workspace (INVALID_TEMPLATE_IDS).
+             * @description The body is not valid JSON (INVALID_JSON), validation failed
+             *     (VALIDATION_ERROR), or a template ID is not in this workspace
+             *     (INVALID_TEMPLATE_IDS).
              */
             400: {
                 headers: {

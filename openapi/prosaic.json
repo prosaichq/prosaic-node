@@ -32351,7 +32351,7 @@
             }
           },
           "400": {
-            "description": "Validation failed (VALIDATION_ERROR), or a template ID is not in\nthis workspace (INVALID_TEMPLATE_IDS).\n"
+            "description": "The body is not valid JSON (INVALID_JSON), validation failed\n(VALIDATION_ERROR), or a template ID is not in this workspace\n(INVALID_TEMPLATE_IDS).\n"
           },
           "401": {
             "description": "Unauthorized"
