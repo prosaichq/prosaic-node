@@ -176,6 +176,10 @@ export type ScheduledTasksUpdateParams = operations["scheduledTasks.update"]['re
 export type ScheduledTasksRunResponse = operations["scheduledTasks.run"]['responses'][202]['content']['application/json'];
 export type TransactionsReconcileBulkResponse = operations["transactions.reconcileBulk"]['responses'][200]['content']['application/json'];
 export type TransactionsReconcileBulkParams = operations["transactions.reconcileBulk"]['requestBody']['content']['application/json'];
+export type WorkspaceFixedAssetTypesListResponse = operations["workspaceFixedAssetTypes.list"]['responses'][200]['content']['application/json'];
+export type WorkspaceFixedAssetTypesCreateResponse = operations["workspaceFixedAssetTypes.create"]['responses'][201]['content']['application/json'];
+export type WorkspaceFixedAssetTypesCreateParams = operations["workspaceFixedAssetTypes.create"]['requestBody']['content']['application/json'];
+export type WorkspaceFixedAssetTypesDelResponse = operations["workspaceFixedAssetTypes.del"]['responses'][200]['content']['application/json'];
 export type ChartsProposeResponse = operations["charts.propose"]['responses'][200]['content']['application/json'];
 export type ChartsProposeParams = operations["charts.propose"]['requestBody']['content']['application/json'];
 export type ChartsListXeroReportMappingsResponse = operations["charts.listXeroReportMappings"]['responses'][200]['content']['application/json'];
@@ -1616,6 +1620,49 @@ export class ScheduledTasksResource {
   }
 }
 
+export class WorkspaceFixedAssetTypesResource {
+  constructor(private readonly transport: Transport) {}
+  /**
+   * List workspace fixed asset types
+   * Returns the fixed asset types defined at workspace level for the
+   * workspace associated with the API key. A workspace type names its
+   * accounts by code and is copied into each entity on its assigned chart
+   * templates. Entity-level types live at
+   * /entities/{entityId}/fixed-asset-types.
+   *
+   */
+  list(options: RequestOptions = {}): APIListPromise<WorkspaceFixedAssetTypesListResponse> {
+    return new APIListPromise(this.transport.request<WorkspaceFixedAssetTypesListResponse>("GET", `/api/public/v1/workspace-fixed-asset-types`, {}, options));
+  }
+
+  /**
+   * Create a workspace fixed asset type
+   * Creates a fixed asset type in the workspace associated with the API key.
+   * Accounts are named by code and resolved per entity when the type is
+   * copied in. Assign chart templates with `templateIds`; new entities on
+   * those templates receive the type automatically. Set
+   * `applyToExistingEntities` to also copy it into entities already on
+   * those templates now — entities missing an account code, or already
+   * holding a type with the same name or asset account, are skipped and
+   * counted in `applied`.
+   *
+   */
+  create(params: WorkspaceFixedAssetTypesCreateParams, options: RequestOptions = {}): APIPromise<WorkspaceFixedAssetTypesCreateResponse> {
+    return new APIPromise(this.transport.request<WorkspaceFixedAssetTypesCreateResponse>("POST", `/api/public/v1/workspace-fixed-asset-types`, { body: params }, options));
+  }
+
+  /**
+   * Delete a workspace fixed asset type
+   * Soft-deletes a workspace fixed asset type so it is no longer copied
+   * into new entities. Entity-level types already created from it, and the
+   * assets that use them, are left untouched.
+   *
+   */
+  del(id: string, options: RequestOptions = {}): APIPromise<WorkspaceFixedAssetTypesDelResponse> {
+    return new APIPromise(this.transport.request<WorkspaceFixedAssetTypesDelResponse>("DELETE", `/api/public/v1/workspace-fixed-asset-types/${pathParam(id)}`, {}, options));
+  }
+}
+
 export class Resources {
   readonly version: VersionResource;
   readonly charts: ChartsResource;
@@ -1645,6 +1692,7 @@ export class Resources {
   readonly nzbn: NzbnResource;
   readonly rules: RulesResource;
   readonly scheduledTasks: ScheduledTasksResource;
+  readonly workspaceFixedAssetTypes: WorkspaceFixedAssetTypesResource;
   constructor(transport: Transport) {
     this.version = new VersionResource(transport);
     this.charts = new ChartsResource(transport);
@@ -1674,5 +1722,6 @@ export class Resources {
     this.nzbn = new NzbnResource(transport);
     this.rules = new RulesResource(transport);
     this.scheduledTasks = new ScheduledTasksResource(transport);
+    this.workspaceFixedAssetTypes = new WorkspaceFixedAssetTypesResource(transport);
   }
 }

@@ -31915,6 +31915,466 @@
         "parameters": []
       }
     },
+    "/api/public/v1/workspace-fixed-asset-types/{id}": {
+      "delete": {
+        "summary": "Delete a workspace fixed asset type",
+        "description": "Soft-deletes a workspace fixed asset type so it is no longer copied\ninto new entities. Entity-level types already created from it, and the\nassets that use them, are left untouched.\n",
+        "tags": [
+          "Fixed Assets"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      },
+                      "required": [
+                        "success"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The ID is not a UUID (VALIDATION_ERROR)"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Workspace, or workspace fixed asset type, not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "operationId": "workspaceFixedAssetTypes.del",
+        "x-sdk-resource": "workspaceFixedAssetTypes",
+        "x-sdk-method": "del"
+      }
+    },
+    "/api/public/v1/workspace-fixed-asset-types": {
+      "get": {
+        "summary": "List workspace fixed asset types",
+        "description": "Returns the fixed asset types defined at workspace level for the\nworkspace associated with the API key. A workspace type names its\naccounts by code and is copied into each entity on its assigned chart\ntemplates. Entity-level types live at\n/entities/{entityId}/fixed-asset-types.\n",
+        "tags": [
+          "Fixed Assets"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "workspaceId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "depreciationMethod": {
+                            "type": "string"
+                          },
+                          "usefulLifeYears": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "depreciationRate": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "assetAccountCode": {
+                            "type": "string"
+                          },
+                          "accumulatedDepreciationAccountCode": {
+                            "type": "string"
+                          },
+                          "depreciationExpenseAccountCode": {
+                            "type": "string"
+                          },
+                          "privateUseAccountCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "templateAssignments": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "accountTemplateId": {
+                                  "type": "string"
+                                },
+                                "accountTemplateName": {
+                                  "type": "string"
+                                },
+                                "entityCount": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "accountTemplateId",
+                                "accountTemplateName",
+                                "entityCount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "workspaceId",
+                          "name",
+                          "depreciationMethod",
+                          "usefulLifeYears",
+                          "depreciationRate",
+                          "assetAccountCode",
+                          "accumulatedDepreciationAccountCode",
+                          "depreciationExpenseAccountCode",
+                          "privateUseAccountCode",
+                          "createdAt",
+                          "updatedAt",
+                          "templateAssignments"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Workspace not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "operationId": "workspaceFixedAssetTypes.list",
+        "x-sdk-resource": "workspaceFixedAssetTypes",
+        "x-sdk-method": "list",
+        "parameters": []
+      },
+      "post": {
+        "summary": "Create a workspace fixed asset type",
+        "description": "Creates a fixed asset type in the workspace associated with the API key.\nAccounts are named by code and resolved per entity when the type is\ncopied in. Assign chart templates with `templateIds`; new entities on\nthose templates receive the type automatically. Set\n`applyToExistingEntities` to also copy it into entities already on\nthose templates now — entities missing an account code, or already\nholding a type with the same name or asset account, are skipped and\ncounted in `applied`.\n",
+        "tags": [
+          "Fixed Assets"
+        ],
+        "security": [
+          {
+            "ApiKeyAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "depreciationMethod": {
+                    "type": "string"
+                  },
+                  "assetAccountCode": {
+                    "type": "string"
+                  },
+                  "accumulatedDepreciationAccountCode": {
+                    "type": "string"
+                  },
+                  "depreciationExpenseAccountCode": {
+                    "type": "string"
+                  },
+                  "privateUseAccountCode": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "usefulLifeYears": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "depreciationRate": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "templateIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "applyToExistingEntities": {
+                    "type": "boolean"
+                  },
+                  "expectedWorkspaceId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "depreciationMethod",
+                  "assetAccountCode",
+                  "accumulatedDepreciationAccountCode",
+                  "depreciationExpenseAccountCode",
+                  "privateUseAccountCode"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "applied": {
+                          "type": "object",
+                          "properties": {
+                            "entitiesProcessed": {
+                              "type": "number"
+                            },
+                            "typesCreated": {
+                              "type": "number"
+                            },
+                            "typesSkipped": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "entitiesProcessed",
+                            "typesCreated",
+                            "typesSkipped"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "workspaceId": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "depreciationMethod": {
+                          "type": "string"
+                        },
+                        "usefulLifeYears": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "depreciationRate": {
+                          "type": "number",
+                          "nullable": true
+                        },
+                        "assetAccountCode": {
+                          "type": "string"
+                        },
+                        "accumulatedDepreciationAccountCode": {
+                          "type": "string"
+                        },
+                        "depreciationExpenseAccountCode": {
+                          "type": "string"
+                        },
+                        "privateUseAccountCode": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "templateAssignments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "accountTemplateId": {
+                                "type": "string"
+                              },
+                              "accountTemplateName": {
+                                "type": "string"
+                              },
+                              "entityCount": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "accountTemplateId",
+                              "accountTemplateName",
+                              "entityCount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "workspaceId",
+                        "name",
+                        "depreciationMethod",
+                        "usefulLifeYears",
+                        "depreciationRate",
+                        "assetAccountCode",
+                        "accumulatedDepreciationAccountCode",
+                        "depreciationExpenseAccountCode",
+                        "privateUseAccountCode",
+                        "createdAt",
+                        "updatedAt",
+                        "templateAssignments"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "count": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed (VALIDATION_ERROR), or a template ID is not in\nthis workspace (INVALID_TEMPLATE_IDS).\n"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "404": {
+            "description": "Workspace not found"
+          },
+          "409": {
+            "description": "Another workspace type with the same asset account code is already\nassigned to one of the templates (DUPLICATE_ASSET_ACCOUNT_CODE), or\nthe authenticated workspace differs from expectedWorkspaceId\n(WORKSPACE_MISMATCH).\n"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "operationId": "workspaceFixedAssetTypes.create",
+        "x-sdk-resource": "workspaceFixedAssetTypes",
+        "x-sdk-method": "create",
+        "parameters": []
+      }
+    },
     "/api/public/v1/xero-chart-proposals": {
       "post": {
         "summary": "Propose a chart template from Xero accounts",

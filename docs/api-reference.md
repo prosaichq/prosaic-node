@@ -109,3 +109,6 @@ Generated from the reviewed API snapshot. Path IDs come first, then query/body p
 | `transactions.reconcile` | `POST /api/public/v1/entities/{entityId}/transactions/{transactionId}/reconcile` |
 | `transactions.reverse` | `POST /api/public/v1/entities/{entityId}/transactions/{transactionId}/reverse` |
 | `version.retrieve` | `GET /api/public/v1` |
+| `workspaceFixedAssetTypes.create` | `POST /api/public/v1/workspace-fixed-asset-types` |
+| `workspaceFixedAssetTypes.del` | `DELETE /api/public/v1/workspace-fixed-asset-types/{id}` |
+| `workspaceFixedAssetTypes.list` | `GET /api/public/v1/workspace-fixed-asset-types` |

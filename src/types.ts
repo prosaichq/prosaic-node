@@ -2117,6 +2117,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/v1/workspace-fixed-asset-types/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a workspace fixed asset type
+         * @description Soft-deletes a workspace fixed asset type so it is no longer copied
+         *     into new entities. Entity-level types already created from it, and the
+         *     assets that use them, are left untouched.
+         */
+        delete: operations["workspaceFixedAssetTypes.del"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/v1/workspace-fixed-asset-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List workspace fixed asset types
+         * @description Returns the fixed asset types defined at workspace level for the
+         *     workspace associated with the API key. A workspace type names its
+         *     accounts by code and is copied into each entity on its assigned chart
+         *     templates. Entity-level types live at
+         *     /entities/{entityId}/fixed-asset-types.
+         */
+        get: operations["workspaceFixedAssetTypes.list"];
+        put?: never;
+        /**
+         * Create a workspace fixed asset type
+         * @description Creates a fixed asset type in the workspace associated with the API key.
+         *     Accounts are named by code and resolved per entity when the type is
+         *     copied in. Assign chart templates with `templateIds`; new entities on
+         *     those templates receive the type automatically. Set
+         *     `applyToExistingEntities` to also copy it into entities already on
+         *     those templates now — entities missing an account code, or already
+         *     holding a type with the same name or asset account, are skipped and
+         *     counted in `applied`.
+         */
+        post: operations["workspaceFixedAssetTypes.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/v1/xero-chart-proposals": {
         parameters: {
             query?: never;
@@ -14279,6 +14336,259 @@ export interface operations {
                         code?: string;
                     };
                 };
+            };
+        };
+    };
+    "workspaceFixedAssetTypes.del": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @enum {boolean} */
+                            success: true;
+                        };
+                    };
+                };
+            };
+            /** @description The ID is not a UUID (VALIDATION_ERROR) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace, or workspace fixed asset type, not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "workspaceFixedAssetTypes.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: string;
+                            workspaceId: string;
+                            name: string;
+                            depreciationMethod: string;
+                            usefulLifeYears: number | null;
+                            depreciationRate: number | null;
+                            assetAccountCode: string;
+                            accumulatedDepreciationAccountCode: string;
+                            depreciationExpenseAccountCode: string;
+                            privateUseAccountCode: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            templateAssignments: {
+                                id: string;
+                                accountTemplateId: string;
+                                accountTemplateName: string;
+                                entityCount: number;
+                            }[];
+                        }[];
+                        meta?: {
+                            count: number;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    "workspaceFixedAssetTypes.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    depreciationMethod: string;
+                    assetAccountCode: string;
+                    accumulatedDepreciationAccountCode: string;
+                    depreciationExpenseAccountCode: string;
+                    privateUseAccountCode: string | null;
+                    usefulLifeYears?: number | null;
+                    depreciationRate?: number | null;
+                    templateIds?: string[];
+                    applyToExistingEntities?: boolean;
+                    expectedWorkspaceId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            applied?: {
+                                entitiesProcessed: number;
+                                typesCreated: number;
+                                typesSkipped: number;
+                            };
+                            id: string;
+                            workspaceId: string;
+                            name: string;
+                            depreciationMethod: string;
+                            usefulLifeYears: number | null;
+                            depreciationRate: number | null;
+                            assetAccountCode: string;
+                            accumulatedDepreciationAccountCode: string;
+                            depreciationExpenseAccountCode: string;
+                            privateUseAccountCode: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                            /** Format: date-time */
+                            updatedAt: string;
+                            templateAssignments: {
+                                id: string;
+                                accountTemplateId: string;
+                                accountTemplateName: string;
+                                entityCount: number;
+                            }[];
+                        };
+                        meta?: {
+                            count: number;
+                        };
+                    };
+                };
+            };
+            /**
+             * @description Validation failed (VALIDATION_ERROR), or a template ID is not in
+             *     this workspace (INVALID_TEMPLATE_IDS).
+             */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /**
+             * @description Another workspace type with the same asset account code is already
+             *     assigned to one of the templates (DUPLICATE_ASSET_ACCOUNT_CODE), or
+             *     the authenticated workspace differs from expectedWorkspaceId
+             *     (WORKSPACE_MISMATCH).
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
