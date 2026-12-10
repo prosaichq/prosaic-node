@@ -46,6 +46,11 @@ export async function settleInvoiceFromReceipt(
   return client.transactions.reconcile(entityId, transactionId, params);
 }
 
+/** Show what is still owed in the invoice's own currency: amounts carry no currency of their own. */
+export function describeAmountDue(invoice: InvoicesUpdateResponse['data']): string | null {
+  return invoice.amountDue === null ? null : `${invoice.amountDue.toFixed(2)} ${invoice.currency}`;
+}
+
 // The bulk call only queues the work: re-read the invoice to confirm the payment was recorded.
 const bulkInvoicePayment: TransactionsReconcileBulkParams = {
   updates: [
