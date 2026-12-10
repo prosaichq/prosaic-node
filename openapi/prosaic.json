@@ -16778,6 +16778,9 @@
                         "total": {
                           "type": "number"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
                         "amountDue": {
                           "type": "number",
                           "nullable": true
@@ -16869,6 +16872,7 @@
                         "subtotal",
                         "taxTotal",
                         "total",
+                        "currency",
                         "amountDue",
                         "notes",
                         "createdAt",
@@ -17172,6 +17176,9 @@
                         "total": {
                           "type": "number"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
                         "amountDue": {
                           "type": "number",
                           "nullable": true
@@ -17263,6 +17270,7 @@
                         "subtotal",
                         "taxTotal",
                         "total",
+                        "currency",
                         "amountDue",
                         "notes",
                         "createdAt",
@@ -17586,6 +17594,9 @@
                         "total": {
                           "type": "number"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
                         "amountDue": {
                           "type": "number",
                           "nullable": true
@@ -17677,6 +17688,7 @@
                         "subtotal",
                         "taxTotal",
                         "total",
+                        "currency",
                         "amountDue",
                         "notes",
                         "createdAt",
@@ -17927,6 +17939,9 @@
                         "total": {
                           "type": "number"
                         },
+                        "currency": {
+                          "type": "string"
+                        },
                         "amountDue": {
                           "type": "number",
                           "nullable": true
@@ -18018,6 +18033,7 @@
                         "subtotal",
                         "taxTotal",
                         "total",
+                        "currency",
                         "amountDue",
                         "notes",
                         "createdAt",
@@ -28203,6 +28219,9 @@
                           "total": {
                             "type": "number"
                           },
+                          "currency": {
+                            "type": "string"
+                          },
                           "amountDue": {
                             "type": "number",
                             "nullable": true
@@ -28294,6 +28313,7 @@
                           "subtotal",
                           "taxTotal",
                           "total",
+                          "currency",
                           "amountDue",
                           "notes",
                           "createdAt",

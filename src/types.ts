@@ -8606,6 +8606,7 @@ export interface operations {
                             subtotal: number;
                             taxTotal: number;
                             total: number;
+                            currency: string;
                             amountDue: number | null;
                             notes: string | null;
                             /** Format: date-time */
@@ -8799,6 +8800,7 @@ export interface operations {
                             subtotal: number;
                             taxTotal: number;
                             total: number;
+                            currency: string;
                             amountDue: number | null;
                             notes: string | null;
                             /** Format: date-time */
@@ -8933,6 +8935,7 @@ export interface operations {
                             subtotal: number;
                             taxTotal: number;
                             total: number;
+                            currency: string;
                             amountDue: number | null;
                             notes: string | null;
                             /** Format: date-time */
@@ -9060,6 +9063,7 @@ export interface operations {
                             subtotal: number;
                             taxTotal: number;
                             total: number;
+                            currency: string;
                             amountDue: number | null;
                             notes: string | null;
                             /** Format: date-time */
@@ -12679,6 +12683,7 @@ export interface operations {
                             subtotal: number;
                             taxTotal: number;
                             total: number;
+                            currency: string;
                             amountDue: number | null;
                             notes: string | null;
                             /** Format: date-time */
