@@ -43,11 +43,11 @@ describe('HTTP transport', () => {
     expect(result.accountGroups[0]?.accounts[0]?.netBalance).toBe('7500.01');
   });
 
-  it('preserves automatic system-account inclusion and exposes inherited roles on reads', async () => {
+  it('sends explicit template roles and exposes saved roles on reads', async () => {
     const params: ChartsUpdateParams = {
-      includeSystemAccounts: true,
-      accounts: [{ code: '8500', description: 'Tax control', isIncluded: true }],
+      accounts: [{ code: '8500', description: 'Tax control', isIncluded: true, systemRole: 'GST' }],
     };
+    expectTypeOf<Extract<keyof ChartsUpdateParams, 'includeSystemAccounts'>>().toBeNever();
     const client = new Prosaic('test-key', {
       fetch: async (input, init) => {
         const path = new URL(String(input)).pathname;
@@ -75,7 +75,9 @@ describe('HTTP transport', () => {
     const result = await client.charts.listAccounts('chart/id');
     type TemplateAccount = (typeof result)['data'][number];
     type EntityAccount = EntityAccountsListResponse['data'][number];
-    expectTypeOf<Extract<keyof TemplateAccount | keyof EntityAccount, 'subtype'>>().toBeNever();
+    expectTypeOf<
+      Extract<keyof TemplateAccount | keyof EntityAccount, 'subtype' | 'isIncluded'>
+    >().toBeNever();
     expect(result.data[0]?.systemRole).toBe('GST');
     expect(result.data[1]?.systemRole).toBeNull();
   });

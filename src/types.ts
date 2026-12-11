@@ -559,7 +559,7 @@ export interface paths {
         put?: never;
         /**
          * Update an entity account
-         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.
+         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before editing reporting. Submit reporting.groupKey, an explicit reporting.categoryKey (null for an eligible group-only assignment), and reporting.expected with the saved pair (or null for an unassigned account). Metadata-only patches preserve reporting. The report group determines the account type. If the saved pair changed, reread the account before editing it again.
          */
         post: operations["entityAccounts.update"];
         delete?: never;
@@ -2757,7 +2757,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - invalid pagination or the retired hidden-account option */
+            /** @description Bad Request - Invalid pagination parameters */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2801,7 +2801,6 @@ export interface operations {
                 "application/json": {
                     name?: string;
                     description?: string | null;
-                    includeSystemAccounts?: boolean;
                     expectedUpdatedAt?: string;
                     accounts?: {
                         code: string;
@@ -2985,7 +2984,6 @@ export interface operations {
                     }[];
                     expectedWorkspaceId?: string;
                     description?: string;
-                    includeSystemAccounts?: boolean;
                 };
             };
         };
@@ -5244,7 +5242,6 @@ export interface operations {
                             isSystem: boolean;
                             systemRole?: string | null;
                             isExcluded?: boolean;
-                            isIncluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
                         };
@@ -5653,7 +5650,6 @@ export interface operations {
                             isSystem: boolean;
                             systemRole?: string | null;
                             isExcluded?: boolean;
-                            isIncluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
                         }[];
@@ -5774,7 +5770,6 @@ export interface operations {
                             isSystem: boolean;
                             systemRole?: string | null;
                             isExcluded?: boolean;
-                            isIncluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
                         };
@@ -11741,7 +11736,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - invalid query parameters, retired subtype grouping (GROUP_BY_RETIRED), or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
+            /** @description Bad request - invalid query parameters or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
             400: {
                 headers: {
                     [name: string]: unknown;
