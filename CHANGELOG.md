@@ -2,6 +2,7 @@
 
 ## 0.1.0-alpha.6 (unreleased)
 
+- Template writes use each account's explicit `systemRole` without an `includeSystemAccounts` option. Template write rows still use `isIncluded`. Use `isExcluded` to inspect entity account exclusions.
 - Removed chart account `parentId` responses and `parentCode` inputs. Send the complete account code and saved reporting assignment. For example, send `code: '200.1'` alone as the code for an independent account. Journal and report-group parent fields retain their existing meaning.
 
 ## 0.1.0-alpha.5 (unreleased)
