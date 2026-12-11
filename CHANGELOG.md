@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.6 (unreleased)
+
+- Removed chart account `parentId` responses and `parentCode` inputs. Send the complete account code and saved reporting assignment. For example, send `code: '200.1'` alone as the code for an independent account. Journal and report-group parent fields retain their existing meaning.
+
 ## 0.1.0-alpha.5 (unreleased)
 
 - Removed `globalAccounts.list()` and the `includeHidden` option on `charts.listAccounts()`. Use the saved standard chart for preset accounts, `reportCategories.listForWorkspace()` for reporting choices, and `entityAccounts.list(entityId, { includeExcluded: true })` to see excluded accounts on an entity.

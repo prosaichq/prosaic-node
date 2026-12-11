@@ -206,7 +206,7 @@ export class ChartsResource {
 
   /**
    * Create a chart of accounts template
-   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Supply the required system roles explicitly. Included rows need the machine tax code for the workspace country.
    *
    * **Description defaults**: `description` is optional per account; omitting it (or null) leaves
@@ -236,7 +236,7 @@ export class ChartsResource {
 
   /**
    * Add a single account to a chart of accounts template
-   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Add one independent account without resending the full list. Supply the code, name,
    * machine tax code, reporting choice and saved template version. The new account
    * follows the editor's rules for provisioning into linked charts.
@@ -249,8 +249,7 @@ export class ChartsResource {
   /**
    * Delete a single account from a chart of accounts template
    * Removes one account from a chart of accounts template without resending the full account list.
-   * The removal propagates to every entity using the template. Accounts that have journal entries,
-   * child accounts, or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
+   * The removal propagates to every entity using the template. Accounts that have journal entries or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
    * from `GET /charts/{chartId}`.
    * Requires bearer authentication.
    *
@@ -284,7 +283,7 @@ export class ChartsResource {
 
   /**
    * Update a chart of accounts template
-   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Updates a chart of accounts template. When `accounts` is provided it fully replaces the
    * template's account list and propagates changes to the entities using it.
    * When `accounts` is omitted, only the provided template metadata (`name`,
@@ -652,7 +651,7 @@ export class EntityAccountsResource {
 
   /**
    * Create an independently classified entity chart account
-   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Legacy parent references are rejected with CHART_INPUT_CONTRACT_MISMATCH. Type derives from the report group.
+   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Type derives from the report group.
    */
   create(entityId: string, params: EntityAccountsCreateParams, options: RequestOptions = {}): APIPromise<EntityAccountsCreateResponse> {
     return new APIPromise(this.transport.request<EntityAccountsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts`, { body: params }, options));
@@ -696,7 +695,7 @@ export class EntityAccountsResource {
 
   /**
    * Delete or hide an entity account
-   * Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
+   * Deletes a custom account or hides a template-based account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
    */
   del(entityId: string, accountId: string, options: RequestOptions = {}): APIPromise<EntityAccountsDelResponse> {
     return new APIPromise(this.transport.request<EntityAccountsDelResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts/${pathParam(accountId)}/delete`, {}, options));

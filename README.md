@@ -6,7 +6,7 @@ Build accounting integrations with Prosaic in TypeScript or JavaScript. Read tra
 
 **Node.js 22+ · TypeScript types included · ESM and CommonJS · No runtime dependencies**
 
-> **Alpha — `0.1.0-alpha.5`.** Alpha releases are published under the `next` tag.
+> **Alpha — `0.1.0-alpha.6`.** Alpha releases are published under the `next` tag.
 
 ## Installation
 
@@ -227,7 +227,7 @@ Retries respect `Retry-After` within the request deadline. **Writes and OAuth to
 <details>
 <summary>Endpoint-specific details</summary>
 
-- `charts.listAccounts(chartId)` lists a template's saved accounts. Read the workspace's standard template for preset accounts and call `reportCategories.listForWorkspace()` for reporting choices.
+- `charts.listAccounts(chartId)` lists a template's saved accounts. Chart accounts have independent codes, so `200` and `200.1` each carry their own saved reporting choices. Read the workspace's standard template for preset accounts and call `reportCategories.listForWorkspace()` for reporting choices.
 - Chart reads expose display tax labels; writes need machine tax codes from entity tax rates.
 - Discover the workspace’s reporting choices with `reportCategories.listForWorkspace()` before creating a template. Included rows need `groupKey`, explicit `categoryKey` (nullable when eligible), and appropriate `systemRole` choices. Full replacement carries stable IDs, each row’s `expectedUpdatedAt`, and the template `expectedUpdatedAt`. Template account reporting edits use `expectedTemplateUpdatedAt` plus row `expectedUpdatedAt`. Metadata-only updates preserve classification. Validated API saves are ready to use immediately and follow the editor’s propagation rules. Call `charts.listAccounts(chartId, { summary: true })` to read `templateUpdatedAt` without downloading account rows. Use `{ editable: true }` to get the versioned update payload. See [Chart of accounts](https://developer.prosaic.works/docs/ledger/chart-of-accounts) and the [system-account example](examples/system-accounts.ts).
 - Use `entityAccounts.previewChanges()` to validate and review updates, custom creations, and template account hides for one entity. Each batch allows up to 250 changes in total, including up to 50 creations. Updates and hides use the current Prosaic account code. Supply the entity’s current template ID as `expectedTemplateId`, or `null` for an entity without a template. After review, submit the same batch to `entityAccounts.applyChanges()` with its `previewToken` and a new `idempotencyKey`. Apply saves the whole batch together. If the response is lost, resend the identical request with the same key to get the original result. A stale preview requires a new preview and review. See the [bulk entity chart example](examples/entity-chart-bulk.ts).

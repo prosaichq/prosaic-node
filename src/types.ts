@@ -11,8 +11,7 @@ export interface paths {
         /**
          * Delete a single account from a chart of accounts template
          * @description Removes one account from a chart of accounts template without resending the full account list.
-         *     The removal propagates to every entity using the template. Accounts that have journal entries,
-         *     child accounts, or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
+         *     The removal propagates to every entity using the template. Accounts that have journal entries or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
          *     from `GET /charts/{chartId}`.
          *     Requires bearer authentication.
          */
@@ -60,7 +59,7 @@ export interface paths {
         put?: never;
         /**
          * Add a single account to a chart of accounts template
-         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
          *     Add one independent account without resending the full list. Supply the code, name,
          *     machine tax code, reporting choice and saved template version. The new account
          *     follows the editor's rules for provisioning into linked charts.
@@ -131,7 +130,7 @@ export interface paths {
         put?: never;
         /**
          * Update a chart of accounts template
-         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
          *     Updates a chart of accounts template. When `accounts` is provided it fully replaces the
          *     template's account list and propagates changes to the entities using it.
          *     When `accounts` is omitted, only the provided template metadata (`name`,
@@ -162,7 +161,7 @@ export interface paths {
         put?: never;
         /**
          * Create a chart of accounts template
-         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
          *     Supply the required system roles explicitly. Included rows need the machine tax code for the workspace country.
          *
          *     **Description defaults**: `description` is optional per account; omitting it (or null) leaves
@@ -520,7 +519,7 @@ export interface paths {
         put?: never;
         /**
          * Delete or hide an entity account
-         * @description Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
+         * @description Deletes a custom account or hides a template-based account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
          */
         post: operations["entityAccounts.del"];
         delete?: never;
@@ -654,7 +653,7 @@ export interface paths {
         put?: never;
         /**
          * Create an independently classified entity chart account
-         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Legacy parent references are rejected with CHART_INPUT_CONTRACT_MISMATCH. Type derives from the report group.
+         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Type derives from the report group.
          */
         post: operations["entityAccounts.create"];
         delete?: never;
@@ -2442,7 +2441,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Account has journal entries, has children, or is a system account */
+            /** @description Account has journal entries or is a system account */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2556,7 +2555,6 @@ export interface operations {
                 "application/json": {
                     code: string;
                     name?: string | null;
-                    parentCode?: string | null;
                     /** @enum {string|null} */
                     taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                     description?: string | null;
@@ -2728,7 +2726,6 @@ export interface operations {
                             id: string;
                             systemRole?: string | null;
                             updatedAt?: string;
-                            parentId?: string | null;
                             isSystem: boolean;
                             reportCategoryReviewedAt?: string | null;
                             reportCategoryReviewVersion?: number;
@@ -2814,7 +2811,6 @@ export interface operations {
                         /** @enum {string|null} */
                         taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                         mappedCode?: string | null;
-                        parentCode?: string | null;
                         id?: string;
                         clientKey?: string;
                         groupKey?: string;
@@ -2980,7 +2976,6 @@ export interface operations {
                         taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                         description?: string | null;
                         mappedCode?: string | null;
-                        parentCode?: string | null;
                         id?: string;
                         clientKey?: string;
                         groupKey?: string;
@@ -3142,7 +3137,6 @@ export interface operations {
                                 mappedCode: string | null;
                                 isSystem: boolean;
                                 systemRole?: string | null;
-                                parentId?: string | null;
                                 isExcluded?: boolean;
                                 isIncluded?: boolean;
                                 /** @enum {string} */
@@ -3321,7 +3315,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -4145,7 +4138,6 @@ export interface operations {
                                 mappedCode: string | null;
                                 isSystem: boolean;
                                 systemRole?: string | null;
-                                parentId?: string | null;
                                 isExcluded?: boolean;
                                 isIncluded?: boolean;
                                 /** @enum {string} */
@@ -5128,7 +5120,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The account is a parent, has children or journal entries, or has an operational link that prevents deletion (DELETE_RESTRICTED). */
+            /** @description The account has journal entries or has an operational link that prevents deletion (DELETE_RESTRICTED). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5251,7 +5243,6 @@ export interface operations {
                             mappedCode: string | null;
                             isSystem: boolean;
                             systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
                             isIncluded?: boolean;
                             /** @enum {string} */
@@ -5589,7 +5580,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The parent account must be restored first, the account code is already in use, or restoring would conflict with an assigned system role (SYSTEM_ACCOUNT_CONFLICT). */
+            /** @description The account code is already in use, or restoring would conflict with an assigned system role (SYSTEM_ACCOUNT_CONFLICT). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5661,7 +5652,6 @@ export interface operations {
                             mappedCode: string | null;
                             isSystem: boolean;
                             systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
                             isIncluded?: boolean;
                             /** @enum {string} */
@@ -5783,7 +5773,6 @@ export interface operations {
                             mappedCode: string | null;
                             isSystem: boolean;
                             systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
                             isIncluded?: boolean;
                             /** @enum {string} */
@@ -10826,7 +10815,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -11212,7 +11200,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -11863,7 +11850,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -12047,7 +12033,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
