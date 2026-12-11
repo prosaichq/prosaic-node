@@ -1159,7 +1159,7 @@
     "/api/public/v1/charts/{chartId}": {
       "get": {
         "summary": "Get chart of accounts template accounts",
-        "description": "Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.\n\nEach included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. Hidden global suggestions have systemRole=null and no saved report assignment.\n\n**Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.\n\nTo fetch the chart of accounts for a specific entity (including bank-account-linked accounts and any custom accounts), use `GET /api/public/v1/entities/{entityId}/charts`. The bank-account-to-GL linkage is also embedded on each entity's bank account at `bankAccounts[].entityAccount` in the `GET /api/public/v1/entities` response.\n\n`taxCode` retains the display name (for example `\"No GST\"`). `taxCodeValue` is the stored machine code, or null when unset. Send the machine code as `taxCode` in writes.\n",
+        "description": "Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). Requires API key authentication.\n\nEach saved account exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries.\n\n**Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.\n\nTo fetch the chart of accounts for a specific entity (including bank-account-linked accounts and any custom accounts), use `GET /api/public/v1/entities/{entityId}/charts`. The bank-account-to-GL linkage is also embedded on each entity's bank account at `bankAccounts[].entityAccount` in the `GET /api/public/v1/entities` response.\n\n`taxCode` retains the display name (for example `\"No GST\"`). `taxCodeValue` is the stored machine code, or null when unset. Send the machine code as `taxCode` in writes.\n",
         "tags": [
           "Charts"
         ],
@@ -1175,16 +1175,6 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "includeHidden",
-            "in": "query",
-            "required": false,
-            "description": "When true, includes global accounts not in the template (with isIncluded=false). Disables pagination.",
-            "schema": {
-              "type": "boolean",
-              "default": false
             }
           },
           {
@@ -1209,7 +1199,7 @@
             "name": "page",
             "in": "query",
             "required": false,
-            "description": "Page number (starts at 1). Ignored when includeHidden=true.",
+            "description": "Page number (starts at 1).",
             "schema": {
               "type": "integer",
               "default": 1,
@@ -1220,7 +1210,7 @@
             "name": "pageSize",
             "in": "query",
             "required": false,
-            "description": "Number of items per page. Ignored when includeHidden=true.",
+            "description": "Number of items per page.",
             "schema": {
               "type": "integer",
               "default": 20,
@@ -1235,130 +1225,28 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
+                  "type": "object",
+                  "properties": {
+                    "editable": {
                       "type": "object",
                       "properties": {
-                        "editable": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "description": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "expectedUpdatedAt": {
-                              "type": "string"
-                            },
-                            "accounts": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "code": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "expectedUpdatedAt": {
-                                    "type": "string"
-                                  },
-                                  "taxCode": {
-                                    "type": "string",
-                                    "enum": [
-                                      "NZ_GST_15_INC",
-                                      "NZ_GST_15_EXP",
-                                      "NZ_GST_0_NONE",
-                                      "NZ_GST_0_ZERO",
-                                      "AU_GST_10_INC",
-                                      "AU_GST_10_EXP",
-                                      "AU_GST_0_NONE",
-                                      "AU_GST_0_INPUT",
-                                      "AU_GST_0_EXPORT"
-                                    ]
-                                  },
-                                  "groupKey": {
-                                    "type": "string"
-                                  },
-                                  "categoryKey": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "description": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "mappedCode": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "systemRole": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "isIncluded": {
-                                    "type": "boolean",
-                                    "enum": [
-                                      true
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "code",
-                                  "name",
-                                  "expectedUpdatedAt",
-                                  "taxCode",
-                                  "groupKey",
-                                  "categoryKey",
-                                  "description",
-                                  "mappedCode",
-                                  "systemRole",
-                                  "isIncluded"
-                                ],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "description",
-                            "expectedUpdatedAt",
-                            "accounts"
-                          ],
-                          "additionalProperties": false,
-                          "nullable": true
-                        },
-                        "templateUpdatedAt": {
+                        "name": {
                           "type": "string"
                         },
-                        "data": {
+                        "description": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "expectedUpdatedAt": {
+                          "type": "string"
+                        },
+                        "accounts": {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
-                              "taxCodeValue": {
-                                "type": "string",
-                                "nullable": true
-                              },
                               "id": {
                                 "type": "string"
-                              },
-                              "updatedAt": {
-                                "type": "string"
-                              },
-                              "reportCategoryReviewedAt": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "reportCategoryReviewVersion": {
-                                "type": "number"
                               },
                               "code": {
                                 "type": "string"
@@ -1366,65 +1254,29 @@
                               "name": {
                                 "type": "string"
                               },
-                              "type": {
+                              "expectedUpdatedAt": {
                                 "type": "string"
-                              },
-                              "reportGroup": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "key": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "status": {
-                                    "type": "string"
-                                  },
-                                  "accountType": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "key",
-                                  "name",
-                                  "status",
-                                  "accountType"
-                                ],
-                                "additionalProperties": false,
-                                "nullable": true
-                              },
-                              "reportCategory": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "key": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "status": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "key",
-                                  "name",
-                                  "status"
-                                ],
-                                "additionalProperties": false,
-                                "nullable": true
                               },
                               "taxCode": {
+                                "type": "string",
+                                "enum": [
+                                  "NZ_GST_15_INC",
+                                  "NZ_GST_15_EXP",
+                                  "NZ_GST_0_NONE",
+                                  "NZ_GST_0_ZERO",
+                                  "AU_GST_10_INC",
+                                  "AU_GST_10_EXP",
+                                  "AU_GST_0_NONE",
+                                  "AU_GST_0_INPUT",
+                                  "AU_GST_0_EXPORT"
+                                ]
+                              },
+                              "groupKey": {
                                 "type": "string"
+                              },
+                              "categoryKey": {
+                                "type": "string",
+                                "nullable": true
                               },
                               "description": {
                                 "type": "string",
@@ -1434,635 +1286,226 @@
                                 "type": "string",
                                 "nullable": true
                               },
-                              "isSystem": {
-                                "type": "boolean"
-                              },
                               "systemRole": {
                                 "type": "string",
                                 "nullable": true
                               },
-                              "parentId": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isExcluded": {
-                                "type": "boolean"
-                              },
                               "isIncluded": {
-                                "type": "boolean"
-                              },
-                              "source": {
-                                "type": "string",
+                                "type": "boolean",
                                 "enum": [
-                                  "template",
-                                  "overridden",
-                                  "custom"
+                                  true
                                 ]
                               }
                             },
                             "required": [
-                              "taxCodeValue",
                               "id",
                               "code",
                               "name",
-                              "type",
-                              "reportGroup",
-                              "reportCategory",
+                              "expectedUpdatedAt",
                               "taxCode",
+                              "groupKey",
+                              "categoryKey",
                               "description",
                               "mappedCode",
-                              "isSystem"
+                              "systemRole",
+                              "isIncluded"
                             ],
                             "additionalProperties": false
                           }
-                        },
-                        "meta": {
-                          "type": "object",
-                          "properties": {
-                            "count": {
-                              "type": "number"
-                            }
-                          },
-                          "required": [
-                            "count"
-                          ],
-                          "additionalProperties": false
                         }
                       },
                       "required": [
-                        "templateUpdatedAt",
-                        "data",
-                        "meta"
+                        "name",
+                        "description",
+                        "expectedUpdatedAt",
+                        "accounts"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": false,
+                      "nullable": true
                     },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "editable": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "description": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "expectedUpdatedAt": {
-                              "type": "string"
-                            },
-                            "accounts": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "code": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "expectedUpdatedAt": {
-                                    "type": "string"
-                                  },
-                                  "taxCode": {
-                                    "type": "string",
-                                    "enum": [
-                                      "NZ_GST_15_INC",
-                                      "NZ_GST_15_EXP",
-                                      "NZ_GST_0_NONE",
-                                      "NZ_GST_0_ZERO",
-                                      "AU_GST_10_INC",
-                                      "AU_GST_10_EXP",
-                                      "AU_GST_0_NONE",
-                                      "AU_GST_0_INPUT",
-                                      "AU_GST_0_EXPORT"
-                                    ]
-                                  },
-                                  "groupKey": {
-                                    "type": "string"
-                                  },
-                                  "categoryKey": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "description": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "mappedCode": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "systemRole": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "isIncluded": {
-                                    "type": "boolean",
-                                    "enum": [
-                                      true
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "code",
-                                  "name",
-                                  "expectedUpdatedAt",
-                                  "taxCode",
-                                  "groupKey",
-                                  "categoryKey",
-                                  "description",
-                                  "mappedCode",
-                                  "systemRole",
-                                  "isIncluded"
-                                ],
-                                "additionalProperties": false
-                              }
-                            }
+                    "templateUpdatedAt": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "taxCodeValue": {
+                            "type": "string",
+                            "nullable": true
                           },
-                          "required": [
-                            "name",
-                            "description",
-                            "expectedUpdatedAt",
-                            "accounts"
-                          ],
-                          "additionalProperties": false,
-                          "nullable": true
-                        },
-                        "templateUpdatedAt": {
-                          "type": "string"
-                        },
-                        "data": {
-                          "type": "array",
-                          "items": {
+                          "type": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "taxCode": {
+                            "type": "string"
+                          },
+                          "mappedCode": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "code": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "systemRole": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "parentId": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "isSystem": {
+                            "type": "boolean"
+                          },
+                          "reportCategoryReviewedAt": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reportCategoryReviewVersion": {
+                            "type": "number"
+                          },
+                          "reportCategory": {
                             "type": "object",
                             "properties": {
-                              "taxCodeValue": {
-                                "type": "string",
-                                "nullable": true
-                              },
                               "id": {
                                 "type": "string"
                               },
-                              "updatedAt": {
-                                "type": "string"
-                              },
-                              "reportCategoryReviewedAt": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "reportCategoryReviewVersion": {
-                                "type": "number"
-                              },
-                              "code": {
+                              "key": {
                                 "type": "string"
                               },
                               "name": {
                                 "type": "string"
                               },
-                              "type": {
+                              "status": {
                                 "type": "string"
-                              },
-                              "reportGroup": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "key": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "status": {
-                                    "type": "string"
-                                  },
-                                  "accountType": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "key",
-                                  "name",
-                                  "status",
-                                  "accountType"
-                                ],
-                                "additionalProperties": false,
-                                "nullable": true
-                              },
-                              "reportCategory": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "key": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "status": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "key",
-                                  "name",
-                                  "status"
-                                ],
-                                "additionalProperties": false,
-                                "nullable": true
-                              },
-                              "taxCode": {
-                                "type": "string"
-                              },
-                              "description": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "mappedCode": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isSystem": {
-                                "type": "boolean"
-                              },
-                              "systemRole": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "parentId": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isExcluded": {
-                                "type": "boolean"
-                              },
-                              "isIncluded": {
-                                "type": "boolean"
-                              },
-                              "source": {
-                                "type": "string",
-                                "enum": [
-                                  "template",
-                                  "overridden",
-                                  "custom"
-                                ]
                               }
                             },
                             "required": [
-                              "taxCodeValue",
                               "id",
-                              "code",
+                              "key",
                               "name",
-                              "type",
-                              "reportGroup",
-                              "reportCategory",
-                              "taxCode",
-                              "description",
-                              "mappedCode",
-                              "isSystem"
+                              "status"
                             ],
-                            "additionalProperties": false
-                          }
-                        },
-                        "pagination": {
-                          "type": "object",
-                          "properties": {
-                            "currentPage": {
-                              "type": "number"
-                            },
-                            "pageSize": {
-                              "type": "number"
-                            },
-                            "totalCount": {
-                              "type": "number"
-                            },
-                            "totalPages": {
-                              "type": "number"
-                            },
-                            "hasNextPage": {
-                              "type": "boolean"
-                            },
-                            "hasPreviousPage": {
-                              "type": "boolean"
-                            }
+                            "additionalProperties": false,
+                            "nullable": true
                           },
-                          "required": [
-                            "currentPage",
-                            "pageSize",
-                            "totalCount",
-                            "totalPages",
-                            "hasNextPage",
-                            "hasPreviousPage"
-                          ],
-                          "additionalProperties": false
-                        }
-                      },
-                      "required": [
-                        "templateUpdatedAt",
-                        "data",
-                        "pagination"
-                      ],
-                      "additionalProperties": false
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "editable": {
-                          "type": "object",
-                          "properties": {
-                            "name": {
-                              "type": "string"
-                            },
-                            "description": {
-                              "type": "string",
-                              "nullable": true
-                            },
-                            "expectedUpdatedAt": {
-                              "type": "string"
-                            },
-                            "accounts": {
-                              "type": "array",
-                              "items": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "code": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "expectedUpdatedAt": {
-                                    "type": "string"
-                                  },
-                                  "taxCode": {
-                                    "type": "string",
-                                    "enum": [
-                                      "NZ_GST_15_INC",
-                                      "NZ_GST_15_EXP",
-                                      "NZ_GST_0_NONE",
-                                      "NZ_GST_0_ZERO",
-                                      "AU_GST_10_INC",
-                                      "AU_GST_10_EXP",
-                                      "AU_GST_0_NONE",
-                                      "AU_GST_0_INPUT",
-                                      "AU_GST_0_EXPORT"
-                                    ]
-                                  },
-                                  "groupKey": {
-                                    "type": "string"
-                                  },
-                                  "categoryKey": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "description": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "mappedCode": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "systemRole": {
-                                    "type": "string",
-                                    "nullable": true
-                                  },
-                                  "isIncluded": {
-                                    "type": "boolean",
-                                    "enum": [
-                                      true
-                                    ]
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "code",
-                                  "name",
-                                  "expectedUpdatedAt",
-                                  "taxCode",
-                                  "groupKey",
-                                  "categoryKey",
-                                  "description",
-                                  "mappedCode",
-                                  "systemRole",
-                                  "isIncluded"
-                                ],
-                                "additionalProperties": false
-                              }
-                            }
-                          },
-                          "required": [
-                            "name",
-                            "description",
-                            "expectedUpdatedAt",
-                            "accounts"
-                          ],
-                          "additionalProperties": false,
-                          "nullable": true
-                        },
-                        "templateUpdatedAt": {
-                          "type": "string"
-                        },
-                        "data": {
-                          "type": "array",
-                          "items": {
+                          "reportGroup": {
                             "type": "object",
                             "properties": {
-                              "taxCodeValue": {
-                                "type": "string",
-                                "nullable": true
-                              },
                               "id": {
                                 "type": "string"
                               },
-                              "updatedAt": {
-                                "type": "string"
-                              },
-                              "reportCategoryReviewedAt": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "reportCategoryReviewVersion": {
-                                "type": "number"
-                              },
-                              "code": {
+                              "key": {
                                 "type": "string"
                               },
                               "name": {
                                 "type": "string"
                               },
-                              "type": {
+                              "status": {
                                 "type": "string"
                               },
-                              "reportGroup": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "key": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "status": {
-                                    "type": "string"
-                                  },
-                                  "accountType": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "key",
-                                  "name",
-                                  "status",
-                                  "accountType"
-                                ],
-                                "additionalProperties": false,
-                                "nullable": true
-                              },
-                              "reportCategory": {
-                                "type": "object",
-                                "properties": {
-                                  "id": {
-                                    "type": "string"
-                                  },
-                                  "key": {
-                                    "type": "string"
-                                  },
-                                  "name": {
-                                    "type": "string"
-                                  },
-                                  "status": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "id",
-                                  "key",
-                                  "name",
-                                  "status"
-                                ],
-                                "additionalProperties": false,
-                                "nullable": true
-                              },
-                              "taxCode": {
+                              "accountType": {
                                 "type": "string"
-                              },
-                              "description": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "mappedCode": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isSystem": {
-                                "type": "boolean"
-                              },
-                              "systemRole": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "parentId": {
-                                "type": "string",
-                                "nullable": true
-                              },
-                              "isExcluded": {
-                                "type": "boolean"
-                              },
-                              "isIncluded": {
-                                "type": "boolean"
-                              },
-                              "source": {
-                                "type": "string",
-                                "enum": [
-                                  "template",
-                                  "overridden",
-                                  "custom"
-                                ]
                               }
                             },
                             "required": [
-                              "taxCodeValue",
                               "id",
-                              "code",
+                              "key",
                               "name",
-                              "type",
-                              "reportGroup",
-                              "reportCategory",
-                              "taxCode",
-                              "description",
-                              "mappedCode",
-                              "isSystem"
+                              "status",
+                              "accountType"
                             ],
-                            "additionalProperties": false
+                            "additionalProperties": false,
+                            "nullable": true
+                          },
+                          "isExcluded": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "template",
+                              "overridden",
+                              "custom"
+                            ]
                           }
                         },
-                        "pagination": {
-                          "type": "object",
-                          "properties": {
-                            "currentPage": {
-                              "type": "number"
-                            },
-                            "pageSize": {
-                              "type": "number"
-                            },
-                            "totalCount": {
-                              "type": "number"
-                            },
-                            "totalPages": {
-                              "type": "number"
-                            },
-                            "hasNextPage": {
-                              "type": "boolean"
-                            },
-                            "hasPreviousPage": {
-                              "type": "boolean"
-                            }
-                          },
-                          "required": [
-                            "currentPage",
-                            "pageSize",
-                            "totalCount",
-                            "totalPages",
-                            "hasNextPage",
-                            "hasPreviousPage"
-                          ],
-                          "additionalProperties": false
+                        "required": [
+                          "taxCodeValue",
+                          "type",
+                          "name",
+                          "description",
+                          "taxCode",
+                          "mappedCode",
+                          "code",
+                          "id",
+                          "isSystem",
+                          "reportCategory",
+                          "reportGroup"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "currentPage": {
+                          "type": "number"
+                        },
+                        "pageSize": {
+                          "type": "number"
+                        },
+                        "totalCount": {
+                          "type": "number"
+                        },
+                        "totalPages": {
+                          "type": "number"
+                        },
+                        "hasNextPage": {
+                          "type": "boolean"
+                        },
+                        "hasPreviousPage": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
-                        "templateUpdatedAt",
-                        "data",
-                        "pagination"
+                        "currentPage",
+                        "pageSize",
+                        "totalCount",
+                        "totalPages",
+                        "hasNextPage",
+                        "hasPreviousPage"
                       ],
                       "additionalProperties": false
                     }
-                  ]
+                  },
+                  "required": [
+                    "templateUpdatedAt",
+                    "data",
+                    "pagination"
+                  ],
+                  "additionalProperties": false
                 }
               }
             }
           },
           "400": {
-            "description": "Bad request - missing or invalid parameters"
+            "description": "Bad request - invalid pagination or the retired hidden-account option"
           },
           "401": {
             "description": "Unauthorized - Invalid or missing API key"
@@ -27493,104 +26936,6 @@
             }
           }
         }
-      }
-    },
-    "/api/public/v1/global-accounts": {
-      "get": {
-        "summary": "List all global accounts",
-        "description": "Returns the full system account library (global accounts). These are the master accounts from which templates are built. Requires API key authentication.",
-        "tags": [
-          "Charts"
-        ],
-        "security": [
-          {
-            "ApiKeyAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "data": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "code": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "description": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "type": {
-                            "type": "string"
-                          },
-                          "subtype": {
-                            "type": "string"
-                          },
-                          "isSystem": {
-                            "type": "boolean"
-                          },
-                          "taxCode": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "metadata": {}
-                        },
-                        "required": [
-                          "id",
-                          "code",
-                          "name",
-                          "description",
-                          "type",
-                          "subtype",
-                          "isSystem",
-                          "taxCode",
-                          "metadata"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "meta": {
-                      "type": "object",
-                      "properties": {
-                        "count": {
-                          "type": "number"
-                        }
-                      },
-                      "required": [
-                        "count"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "data"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Invalid or missing API key"
-          }
-        },
-        "operationId": "globalAccounts.list",
-        "x-sdk-resource": "globalAccounts",
-        "x-sdk-method": "list",
-        "parameters": []
       }
     },
     "/api/public/v1/gst-returns": {

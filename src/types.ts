@@ -101,9 +101,9 @@ export interface paths {
         };
         /**
          * Get chart of accounts template accounts
-         * @description Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.
+         * @description Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). Requires API key authentication.
          *
-         *     Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. Hidden global suggestions have systemRole=null and no saved report assignment.
+         *     Each saved account exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries.
          *
          *     **Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.
          *
@@ -1693,26 +1693,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/v1/global-accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List all global accounts
-         * @description Returns the full system account library (global accounts). These are the master accounts from which templates are built. Requires API key authentication.
-         */
-        get: operations["globalAccounts.list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/public/v1/gst-returns": {
         parameters: {
             query?: never;
@@ -2692,15 +2672,13 @@ export interface operations {
     "charts.listAccounts": {
         parameters: {
             query?: {
-                /** @description When true, includes global accounts not in the template (with isIncluded=false). Disables pagination. */
-                includeHidden?: boolean;
                 /** @description Return the template version and pagination with an empty data array. Use templateUpdatedAt as the saved template version when writing. */
                 summary?: boolean;
                 /** @description Include the full versioned update payload for a complete template the caller can configure. The editable field is null if no such payload is available. */
                 editable?: boolean;
-                /** @description Page number (starts at 1). Ignored when includeHidden=true. */
+                /** @description Page number (starts at 1). */
                 page?: number;
-                /** @description Number of items per page. Ignored when includeHidden=true. */
+                /** @description Number of items per page. */
                 pageSize?: number;
             };
             header?: never;
@@ -2741,13 +2719,25 @@ export interface operations {
                         templateUpdatedAt: string;
                         data: {
                             taxCodeValue: string | null;
+                            type: string;
+                            name: string;
+                            description: string | null;
+                            taxCode: string;
+                            mappedCode: string | null;
+                            code: string;
                             id: string;
+                            systemRole?: string | null;
                             updatedAt?: string;
+                            parentId?: string | null;
+                            isSystem: boolean;
                             reportCategoryReviewedAt?: string | null;
                             reportCategoryReviewVersion?: number;
-                            code: string;
-                            name: string;
-                            type: string;
+                            reportCategory: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                            } | null;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -2755,141 +2745,7 @@ export interface operations {
                                 status: string;
                                 accountType: string;
                             } | null;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
-                            taxCode: string;
-                            description: string | null;
-                            mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
-                            isIncluded?: boolean;
-                            /** @enum {string} */
-                            source?: "template" | "overridden" | "custom";
-                        }[];
-                        meta: {
-                            count: number;
-                        };
-                    } | {
-                        editable?: {
-                            name: string;
-                            description: string | null;
-                            expectedUpdatedAt: string;
-                            accounts: {
-                                id: string;
-                                code: string;
-                                name: string;
-                                expectedUpdatedAt: string;
-                                /** @enum {string} */
-                                taxCode: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT";
-                                groupKey: string;
-                                categoryKey: string | null;
-                                description: string | null;
-                                mappedCode: string | null;
-                                systemRole: string | null;
-                                /** @enum {boolean} */
-                                isIncluded: true;
-                            }[];
-                        } | null;
-                        templateUpdatedAt: string;
-                        data: {
-                            taxCodeValue: string | null;
-                            id: string;
-                            updatedAt?: string;
-                            reportCategoryReviewedAt?: string | null;
-                            reportCategoryReviewVersion?: number;
-                            code: string;
-                            name: string;
-                            type: string;
-                            reportGroup: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                                accountType: string;
-                            } | null;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
-                            taxCode: string;
-                            description: string | null;
-                            mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
-                            parentId?: string | null;
-                            isExcluded?: boolean;
-                            isIncluded?: boolean;
-                            /** @enum {string} */
-                            source?: "template" | "overridden" | "custom";
-                        }[];
-                        pagination: {
-                            currentPage: number;
-                            pageSize: number;
-                            totalCount: number;
-                            totalPages: number;
-                            hasNextPage: boolean;
-                            hasPreviousPage: boolean;
-                        };
-                    } | {
-                        editable?: {
-                            name: string;
-                            description: string | null;
-                            expectedUpdatedAt: string;
-                            accounts: {
-                                id: string;
-                                code: string;
-                                name: string;
-                                expectedUpdatedAt: string;
-                                /** @enum {string} */
-                                taxCode: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT";
-                                groupKey: string;
-                                categoryKey: string | null;
-                                description: string | null;
-                                mappedCode: string | null;
-                                systemRole: string | null;
-                                /** @enum {boolean} */
-                                isIncluded: true;
-                            }[];
-                        } | null;
-                        templateUpdatedAt: string;
-                        data: {
-                            taxCodeValue: string | null;
-                            id: string;
-                            updatedAt?: string;
-                            reportCategoryReviewedAt?: string | null;
-                            reportCategoryReviewVersion?: number;
-                            code: string;
-                            name: string;
-                            type: string;
-                            reportGroup: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                                accountType: string;
-                            } | null;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
-                            taxCode: string;
-                            description: string | null;
-                            mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
-                            parentId?: string | null;
-                            isExcluded?: boolean;
-                            isIncluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
                         }[];
@@ -2904,7 +2760,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - missing or invalid parameters */
+            /** @description Bad request - invalid pagination or the retired hidden-account option */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12354,48 +12210,6 @@ export interface operations {
             };
             /** @description The connection is not connected */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "globalAccounts.list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: string;
-                            code: string;
-                            name: string;
-                            description: string | null;
-                            type: string;
-                            subtype: string;
-                            isSystem: boolean;
-                            taxCode: string | null;
-                            metadata: unknown;
-                        }[];
-                        meta?: {
-                            count: number;
-                        };
-                    };
-                };
-            };
-            /** @description Unauthorized - Invalid or missing API key */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };

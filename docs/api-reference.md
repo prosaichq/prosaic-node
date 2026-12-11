@@ -65,7 +65,6 @@ Generated from the reviewed API snapshot. Path IDs come first, then query/body p
 | `fixedAssets.update` | `PATCH /api/public/v1/entities/{entityId}/fixed-assets/{assetId}` |
 | `generalLedger.byAccount` | `GET /api/public/v1/entities/{entityId}/general-ledger/account` |
 | `generalLedger.byTransaction` | `GET /api/public/v1/entities/{entityId}/general-ledger/transaction` |
-| `globalAccounts.list` | `GET /api/public/v1/global-accounts` |
 | `gstReturns.listForEntity` | `GET /api/public/v1/entities/{entityId}/gst-returns` |
 | `gstReturns.list` | `GET /api/public/v1/gst-returns` |
 | `gstReturns.retrieve` | `GET /api/public/v1/entities/{entityId}/gst-returns/{gstReturnId}` |

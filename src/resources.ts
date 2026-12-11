@@ -146,7 +146,6 @@ export type ReportsCompareTrialBalanceResponse = operations["reports.compareTria
 export type ReportsCompareTrialBalanceParams = operations["reports.compareTrialBalance"]['requestBody']['content']['application/json'];
 export type ExtensionsRequestResponse = operations["extensions.request"]['responses'][200]['content']['application/json'];
 export type ExtensionsRequestParams = operations["extensions.request"]['requestBody']['content']['application/json'];
-export type GlobalAccountsListResponse = operations["globalAccounts.list"]['responses'][200]['content']['application/json'];
 export type GstReturnsListResponse = operations["gstReturns.list"]['responses'][200]['content']['application/json'];
 export type GstReturnsListParams = NonNullable<operations["gstReturns.list"]['parameters']['query']>;
 export type IndustryCodesSearchResponse = operations["industryCodes.search"]['responses'][200]['content']['application/json'];
@@ -220,9 +219,9 @@ export class ChartsResource {
 
   /**
    * Get chart of accounts template accounts
-   * Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.
+   * Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). Requires API key authentication.
    *
-   * Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. Hidden global suggestions have systemRole=null and no saved report assignment.
+   * Each saved account exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries.
    *
    * **Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.
    *
@@ -1430,17 +1429,6 @@ export class ExtensionsResource {
   }
 }
 
-export class GlobalAccountsResource {
-  constructor(private readonly transport: Transport) {}
-  /**
-   * List all global accounts
-   * Returns the full system account library (global accounts). These are the master accounts from which templates are built. Requires API key authentication.
-   */
-  list(options: RequestOptions = {}): APIListPromise<GlobalAccountsListResponse> {
-    return new APIListPromise(this.transport.request<GlobalAccountsListResponse>("GET", `/api/public/v1/global-accounts`, {}, options));
-  }
-}
-
 export class IndustryCodesResource {
   constructor(private readonly transport: Transport) {}
   /**
@@ -1664,7 +1652,6 @@ export class Resources {
   readonly reports: ReportsResource;
   readonly transactions: TransactionsResource;
   readonly extensions: ExtensionsResource;
-  readonly globalAccounts: GlobalAccountsResource;
   readonly industryCodes: IndustryCodesResource;
   readonly me: MeResource;
   readonly nzbn: NzbnResource;
@@ -1694,7 +1681,6 @@ export class Resources {
     this.reports = new ReportsResource(transport);
     this.transactions = new TransactionsResource(transport);
     this.extensions = new ExtensionsResource(transport);
-    this.globalAccounts = new GlobalAccountsResource(transport);
     this.industryCodes = new IndustryCodesResource(transport);
     this.me = new MeResource(transport);
     this.nzbn = new NzbnResource(transport);

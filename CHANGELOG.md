@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.5 (unreleased)
+
+- Removed `globalAccounts.list()` and the `includeHidden` option on `charts.listAccounts()`. Use the saved standard chart for preset accounts, `reportCategories.listForWorkspace()` for reporting choices, and `entityAccounts.list(entityId, { includeExcluded: true })` to see excluded accounts on an entity.
+
 ## 0.1.0-alpha.4 (unreleased)
 
 - Regenerated the SDK against the 11 December 2026 API contract. Chart writes use saved reporting in every workspace. Taxonomy discovery returns reporting choices without the rollout flag or legacy account defaults.
