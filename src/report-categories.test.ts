@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import Prosaic from './index.js';
 
 describe('report category discovery', () => {
@@ -87,7 +87,7 @@ describe('Xero report-code mapping discovery', () => {
 });
 
 describe('workspace chart input discovery', () => {
-  it('uses the workspace capability endpoint before an entity exists', async () => {
+  it('loads the workspace taxonomy before an entity exists', async () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       expect(new URL(String(input)).pathname).toBe('/api/public/v1/report-categories');
       expect(init?.method).toBe('GET');
@@ -97,7 +97,6 @@ describe('workspace chart input discovery', () => {
         data: {
           workspaceId: 'selected-workspace',
           country: 'AU',
-          reportingInputsEnabled: true,
           groups: [],
           categories: [],
         },
@@ -109,7 +108,9 @@ describe('workspace chart input discovery', () => {
       fetch: fetcher,
     });
     const result = await client.reportCategories.listForWorkspace();
-    expect(result.data.reportingInputsEnabled).toBe(true);
+    expectTypeOf(result.data).not.toHaveProperty('reportingInputsEnabled');
+    expectTypeOf(result.data).not.toHaveProperty('legacyDefaults');
+    expect(result.data.country).toBe('AU');
     expect(result.data.workspaceId).toBe('selected-workspace');
   });
 
@@ -123,7 +124,7 @@ describe('workspace chart input discovery', () => {
         },
       });
       return Response.json(
-        { error: 'Rediscover capability', code: 'CHART_INPUT_CONTRACT_MISMATCH' },
+        { error: 'Reload the reporting taxonomy', code: 'CHART_INPUT_CONTRACT_MISMATCH' },
         { status: 409 },
       );
     });

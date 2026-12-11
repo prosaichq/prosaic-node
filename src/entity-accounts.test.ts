@@ -1,5 +1,26 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import Prosaic from './index.js';
+
+import type {
+  ChartsCreateAccountParams,
+  ChartsListAccountsResponse,
+  EntityAccountsCreateParams,
+  EntityAccountsListResponse,
+} from './resources.js';
+
+describe('flat chart account contract', () => {
+  it('exposes saved reporting and a complete code on chart writes', () => {
+    expectTypeOf<ChartsCreateAccountParams>().not.toHaveProperty('parentCode');
+    expectTypeOf<EntityAccountsCreateParams>().not.toHaveProperty('parentCode');
+    expectTypeOf<EntityAccountsCreateParams>().toHaveProperty('reporting');
+  });
+
+  it('returns entity and template accounts without chart parents', () => {
+    expectTypeOf<ChartsListAccountsResponse['data'][number]>().not.toHaveProperty('parentId');
+    expectTypeOf<EntityAccountsListResponse['data'][number]>().not.toHaveProperty('parentId');
+    expectTypeOf<EntityAccountsListResponse['data'][number]>().toHaveProperty('reportGroup');
+  });
+});
 
 describe('bulk entity chart changes', () => {
   const batch = {

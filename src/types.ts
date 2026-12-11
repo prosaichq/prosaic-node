@@ -11,8 +11,7 @@ export interface paths {
         /**
          * Delete a single account from a chart of accounts template
          * @description Removes one account from a chart of accounts template without resending the full account list.
-         *     The removal propagates to every entity using the template. Accounts that have journal entries,
-         *     child accounts, or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
+         *     The removal propagates to every entity using the template. Accounts that have journal entries or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
          *     from `GET /charts/{chartId}`.
          *     Requires bearer authentication.
          */
@@ -34,10 +33,9 @@ export interface paths {
         put?: never;
         /**
          * Update a single account in a chart of accounts template
-         * @description Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
          *     Updates one account in a chart of accounts template without resending the full account list.
-         *     Supports `name`, `description`, `taxCode`, `mappedCode` and `code` (rename, kept under the same
-         *     parent). A code rename cascades non-destructively to every entity account derived from this
+         *     Supports `name`, `description`, `taxCode`, `mappedCode` and `code`. A code rename cascades non-destructively to every entity account derived from this
          *     template account (balances and customizations are preserved). Metadata changes follow existing propagation policy for entities
          *     using the template. Omitted fields preserve their existing values; send `description: null` to
          *     clear the description. `accountId` is the TemplateAccount ID from `GET /charts/{chartId}`.
@@ -61,11 +59,10 @@ export interface paths {
         put?: never;
         /**
          * Add a single account to a chart of accounts template
-         * @description Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-         *     Adds one account to a chart of accounts template without resending the full account list. To
-         *     add a legacy top-level account in a nonactivated workspace, provide its global account `code`; to add a legacy child
-         *     account, provide `code`, `name`, and `parentCode` (the child code must be `{parentCode}.{digits}`).
-         *     Activated additions are provisioned to linked charts under the same rules as an editor save. Requires bearer authentication.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         *     Add one independent account without resending the full list. Supply the code, name,
+         *     machine tax code, reporting choice and saved template version. The new account
+         *     follows the editor's rules for provisioning into linked charts.
          */
         post: operations["charts.createAccount"];
         delete?: never;
@@ -103,9 +100,9 @@ export interface paths {
         };
         /**
          * Get chart of accounts template accounts
-         * @description Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.
+         * @description Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). Requires API key authentication.
          *
-         *     Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. subtype remains the legacy compatibility value, independent of report placement. Hidden global suggestions have systemRole=null and no saved report assignment.
+         *     Each saved account exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries.
          *
          *     **Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.
          *
@@ -133,25 +130,14 @@ export interface paths {
         put?: never;
         /**
          * Update a chart of accounts template
-         * @description Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
          *     Updates a chart of accounts template. When `accounts` is provided it fully replaces the
-         *     template's account list (delegates to updateAccountTemplateAccounts and propagates to all
-         *     entities). When `accounts` is omitted, only the provided template metadata (`name`,
+         *     template's account list and propagates changes to the entities using it.
+         *     When `accounts` is omitted, only the provided template metadata (`name`,
          *     `description`) is updated and accounts are left untouched. Omit a metadata field to preserve
-         *     its existing value, or send `description: null` to clear the description. A full replacement
-         *     list in a nonactivated workspace must still contain every
-         *     system account (`GET /api/public/v1/global-accounts`, `isSystem: true`) with
-         *     `isIncluded: true` — otherwise the request fails with `SYSTEM_ACCOUNT_VALIDATION` listing
-         *     all missing accounts. Set `includeSystemAccounts: true` to carry over any omitted system
-         *     accounts automatically. For surgical single-account changes use the
-         *     `/charts/{chartId}/accounts` endpoints instead. Requires API key authentication.
-         *
-         *     **Tax codes**: Send `taxCodeValue` from `GET /api/public/v1/charts/{chartId}` as `taxCode`
-         *     when writing. Activated replacements require a machine code for each included row.
-         *
-         *     **Legacy field preserve/clear semantics**: For each account, omitting a field (`description`, `taxCode`,
-         *     `mappedCode`) preserves its existing value, while an explicit null clears it (taxCode clears to
-         *     `NZ_GST_0_NONE`).
+         *     its existing value, or send `description: null` to clear the description.
+         *     A replacement retains all required system roles and uses the machine tax code for each included row.
+         *     To change one row, use the `/charts/{chartId}/accounts` endpoints instead.
          */
         post: operations["charts.update"];
         delete?: never;
@@ -175,16 +161,8 @@ export interface paths {
         put?: never;
         /**
          * Create a chart of accounts template
-         * @description Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-         *     In nonactivated workspaces, creates a chart from global definitions. Every system global
-         *     account (see `GET /api/public/v1/global-accounts`, `isSystem: true`) must be present
-         *     in `accounts` with `isIncluded: true` — otherwise the request fails with
-         *     `SYSTEM_ACCOUNT_VALIDATION` listing all missing accounts. Set
-         *     `includeSystemAccounts: true` to have any omitted system accounts added
-         *     automatically from their global definitions. Requires API key authentication.
-         *
-         *     **Tax codes**: Send a machine code for the workspace country, such as `NZ_GST_15_INC`.
-         *     Activated workspaces require a code on each included row. Legacy inputs may omit `taxCode`.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         *     Supply the required system roles explicitly. Included rows need the machine tax code for the workspace country.
          *
          *     **Description defaults**: `description` is optional per account; omitting it (or null) leaves
          *     the account description empty.
@@ -541,7 +519,7 @@ export interface paths {
         put?: never;
         /**
          * Delete or hide an entity account
-         * @description Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
+         * @description Deletes a custom account or hides a template-based account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
          */
         post: operations["entityAccounts.del"];
         delete?: never;
@@ -581,7 +559,7 @@ export interface paths {
         put?: never;
         /**
          * Update an entity account
-         * @description Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
+         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.
          */
         post: operations["entityAccounts.update"];
         delete?: never;
@@ -669,13 +647,13 @@ export interface paths {
         };
         /**
          * List chart of accounts for an entity
-         * @description Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification; subtype remains the legacy compatibility value and may differ from current report placement. Null category with a saved group is valid.
+         * @description Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification. Null category with a saved group is valid.
          */
         get: operations["entityAccounts.list"];
         put?: never;
         /**
-         * Create a child account in the chart of accounts
-         * @description Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
+         * Create an independently classified entity chart account
+         * @description Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Type derives from the report group.
          */
         post: operations["entityAccounts.create"];
         delete?: never;
@@ -1714,26 +1692,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/v1/global-accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List all global accounts
-         * @description Returns the full system account library (global accounts). These are the master accounts from which templates are built. Requires API key authentication.
-         */
-        get: operations["globalAccounts.list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/public/v1/gst-returns": {
         parameters: {
             query?: never;
@@ -2267,6 +2225,7 @@ export interface components {
             legalName: string | null;
             identifierScheme: string | null;
             identifier: string | null;
+            /** @description NZ GST number (8 or 9 digits) or, for an Australian contact, its ABN (11 digits). Spaces and hyphens are allowed; stored as digits only. */
             gstNumber: string | null;
             website: string | null;
             notes: string | null;
@@ -2421,7 +2380,7 @@ export interface components {
             key: string;
             name: string;
         } | null;
-        /** @description Saved reporting placement, independent of the legacy subtype; null when unassigned. */
+        /** @description Saved reporting placement. Null when unassigned. */
         ReportGroupSummary: {
             /** Format: uuid */
             id: string;
@@ -2482,7 +2441,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Account has journal entries, has children, or is a system account */
+            /** @description Account has journal entries or is a system account */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2596,7 +2555,6 @@ export interface operations {
                 "application/json": {
                     code: string;
                     name?: string | null;
-                    parentCode?: string | null;
                     /** @enum {string|null} */
                     taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                     description?: string | null;
@@ -2712,15 +2670,13 @@ export interface operations {
     "charts.listAccounts": {
         parameters: {
             query?: {
-                /** @description When true, includes global accounts not in the template (with isIncluded=false). Disables pagination. */
-                includeHidden?: boolean;
                 /** @description Return the template version and pagination with an empty data array. Use templateUpdatedAt as the saved template version when writing. */
                 summary?: boolean;
-                /** @description Include the full versioned update payload for a complete, activated template the caller can configure. The editable field is null if no such payload is available. */
+                /** @description Include the full versioned update payload for a complete template the caller can configure. The editable field is null if no such payload is available. */
                 editable?: boolean;
-                /** @description Page number (starts at 1). Ignored when includeHidden=true. */
+                /** @description Page number (starts at 1). */
                 page?: number;
-                /** @description Number of items per page. Ignored when includeHidden=true. */
+                /** @description Number of items per page. */
                 pageSize?: number;
             };
             header?: never;
@@ -2761,14 +2717,24 @@ export interface operations {
                         templateUpdatedAt: string;
                         data: {
                             taxCodeValue: string | null;
+                            type: string;
+                            name: string;
+                            description: string | null;
+                            taxCode: string;
+                            mappedCode: string | null;
+                            code: string;
                             id: string;
+                            systemRole?: string | null;
                             updatedAt?: string;
+                            isSystem: boolean;
                             reportCategoryReviewedAt?: string | null;
                             reportCategoryReviewVersion?: number;
-                            code: string;
-                            name: string;
-                            type: string;
-                            subtype: string;
+                            reportCategory: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                            } | null;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -2776,143 +2742,7 @@ export interface operations {
                                 status: string;
                                 accountType: string;
                             } | null;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
-                            taxCode: string;
-                            description: string | null;
-                            mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
-                            isIncluded?: boolean;
-                            /** @enum {string} */
-                            source?: "template" | "overridden" | "custom";
-                        }[];
-                        meta: {
-                            count: number;
-                        };
-                    } | {
-                        editable?: {
-                            name: string;
-                            description: string | null;
-                            expectedUpdatedAt: string;
-                            accounts: {
-                                id: string;
-                                code: string;
-                                name: string;
-                                expectedUpdatedAt: string;
-                                /** @enum {string} */
-                                taxCode: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT";
-                                groupKey: string;
-                                categoryKey: string | null;
-                                description: string | null;
-                                mappedCode: string | null;
-                                systemRole: string | null;
-                                /** @enum {boolean} */
-                                isIncluded: true;
-                            }[];
-                        } | null;
-                        templateUpdatedAt: string;
-                        data: {
-                            taxCodeValue: string | null;
-                            id: string;
-                            updatedAt?: string;
-                            reportCategoryReviewedAt?: string | null;
-                            reportCategoryReviewVersion?: number;
-                            code: string;
-                            name: string;
-                            type: string;
-                            subtype: string;
-                            reportGroup: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                                accountType: string;
-                            } | null;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
-                            taxCode: string;
-                            description: string | null;
-                            mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
-                            parentId?: string | null;
-                            isExcluded?: boolean;
-                            isIncluded?: boolean;
-                            /** @enum {string} */
-                            source?: "template" | "overridden" | "custom";
-                        }[];
-                        pagination: {
-                            currentPage: number;
-                            pageSize: number;
-                            totalCount: number;
-                            totalPages: number;
-                            hasNextPage: boolean;
-                            hasPreviousPage: boolean;
-                        };
-                    } | {
-                        editable?: {
-                            name: string;
-                            description: string | null;
-                            expectedUpdatedAt: string;
-                            accounts: {
-                                id: string;
-                                code: string;
-                                name: string;
-                                expectedUpdatedAt: string;
-                                /** @enum {string} */
-                                taxCode: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT";
-                                groupKey: string;
-                                categoryKey: string | null;
-                                description: string | null;
-                                mappedCode: string | null;
-                                systemRole: string | null;
-                                /** @enum {boolean} */
-                                isIncluded: true;
-                            }[];
-                        } | null;
-                        templateUpdatedAt: string;
-                        data: {
-                            taxCodeValue: string | null;
-                            id: string;
-                            updatedAt?: string;
-                            reportCategoryReviewedAt?: string | null;
-                            reportCategoryReviewVersion?: number;
-                            code: string;
-                            name: string;
-                            type: string;
-                            subtype: string;
-                            reportGroup: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                                accountType: string;
-                            } | null;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
-                            taxCode: string;
-                            description: string | null;
-                            mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
-                            parentId?: string | null;
-                            isExcluded?: boolean;
-                            isIncluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
                         }[];
@@ -2927,7 +2757,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - missing or invalid parameters */
+            /** @description Bad request - invalid pagination or the retired hidden-account option */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2981,7 +2811,6 @@ export interface operations {
                         /** @enum {string|null} */
                         taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                         mappedCode?: string | null;
-                        parentCode?: string | null;
                         id?: string;
                         clientKey?: string;
                         groupKey?: string;
@@ -3143,12 +2972,10 @@ export interface operations {
                         name: string;
                         isIncluded: boolean;
                         type?: string;
-                        subtype?: string | null;
                         /** @enum {string|null} */
                         taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
                         description?: string | null;
                         mappedCode?: string | null;
-                        parentCode?: string | null;
                         id?: string;
                         clientKey?: string;
                         groupKey?: string;
@@ -3174,6 +3001,7 @@ export interface operations {
                             id: string;
                             name: string;
                             description: string | null;
+                            accountCount: number;
                             workspace: {
                                 id: string;
                                 name: string;
@@ -3291,7 +3119,6 @@ export interface operations {
                                 code: string;
                                 name: string;
                                 type: string;
-                                subtype: string;
                                 reportGroup: {
                                     id: string;
                                     key: string;
@@ -3310,7 +3137,6 @@ export interface operations {
                                 mappedCode: string | null;
                                 isSystem: boolean;
                                 systemRole?: string | null;
-                                parentId?: string | null;
                                 isExcluded?: boolean;
                                 isIncluded?: boolean;
                                 /** @enum {string} */
@@ -3471,7 +3297,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -3490,7 +3315,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -4296,7 +4120,6 @@ export interface operations {
                                 code: string;
                                 name: string;
                                 type: string;
-                                subtype: string;
                                 reportGroup: {
                                     id: string;
                                     key: string;
@@ -4315,7 +4138,6 @@ export interface operations {
                                 mappedCode: string | null;
                                 isSystem: boolean;
                                 systemRole?: string | null;
-                                parentId?: string | null;
                                 isExcluded?: boolean;
                                 isIncluded?: boolean;
                                 /** @enum {string} */
@@ -5298,7 +5120,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The account is a parent, has children or journal entries, or has an operational link that prevents deletion (DELETE_RESTRICTED). */
+            /** @description The account has journal entries or has an operational link that prevents deletion (DELETE_RESTRICTED). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5403,7 +5225,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -5422,7 +5243,6 @@ export interface operations {
                             mappedCode: string | null;
                             isSystem: boolean;
                             systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
                             isIncluded?: boolean;
                             /** @enum {string} */
@@ -5760,7 +5580,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description The parent account must be restored first, the account code is already in use, or restoring would conflict with an assigned system role (SYSTEM_ACCOUNT_CONFLICT). */
+            /** @description The account code is already in use, or restoring would conflict with an assigned system role (SYSTEM_ACCOUNT_CONFLICT). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5814,7 +5634,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -5833,7 +5652,6 @@ export interface operations {
                             mappedCode: string | null;
                             isSystem: boolean;
                             systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
                             isIncluded?: boolean;
                             /** @enum {string} */
@@ -5937,7 +5755,6 @@ export interface operations {
                             code: string;
                             name: string;
                             type: string;
-                            subtype: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -5956,7 +5773,6 @@ export interface operations {
                             mappedCode: string | null;
                             isSystem: boolean;
                             systemRole?: string | null;
-                            parentId?: string | null;
                             isExcluded?: boolean;
                             isIncluded?: boolean;
                             /** @enum {string} */
@@ -5968,26 +5784,22 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - validation error or business rule violation */
+            /** @description Invalid account fields or reporting assignment */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
-                        /** @description Error message */
-                        error?: string;
-                        /** @description Error code */
-                        code?: string;
-                        /** @description Additional error details (for template conflicts) */
+                        error: string;
+                        code: string;
                         details?: {
-                            templateAccountId?: string;
-                            isExcluded?: boolean;
+                            [key: string]: unknown;
                         };
                     };
                 };
             };
-            /** @description Forbidden - No access to the specified entity */
+            /** @description The caller cannot create accounts for this entity */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5999,39 +5811,19 @@ export interface operations {
                     };
                 };
             };
-            /** @description Parent account not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "error": "Parent account not found",
-                     *       "code": "PARENT_NOT_FOUND"
-                     *     }
-                     */
-                    "application/json": {
-                        error?: string;
-                        code?: string;
-                    };
-                };
-            };
-            /** @description Conflict - account code already exists */
+            /** @description Duplicate account code or legacy chart input contract */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    /**
-                     * @example {
-                     *       "error": "Account with code 2030.100 already exists in this entity",
-                     *       "code": "DUPLICATE_CODE"
-                     *     }
-                     */
                     "application/json": {
-                        error?: string;
-                        code?: string;
+                        error: string;
+                        code: string;
+                        discoveryPath?: string;
+                        details?: {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
@@ -6040,12 +5832,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        error?: string;
-                        code?: string;
-                    };
-                };
+                content?: never;
             };
         };
     };
@@ -8114,22 +7901,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        metadata: {
-                            entityId: string;
-                            entityName: string;
-                            periodDescription: string;
-                            startDate: string;
-                            endDate: string;
-                            generatedAt: string;
-                            currency: string;
-                        };
                         accounts: {
+                            reportGroup: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                                accountType: string;
+                            } | null;
+                            reportCategory: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                            } | null;
                             accountId: string;
                             accountCode: string;
                             accountMappedCode: string | null;
                             accountName: string;
                             accountType: string;
-                            accountSubtype: string;
                             beginningBalance: string;
                             endingBalance: string;
                             totalDebits: string;
@@ -8185,6 +7975,15 @@ export interface operations {
                                 };
                             }[];
                         }[];
+                        metadata: {
+                            entityId: string;
+                            entityName: string;
+                            periodDescription: string;
+                            startDate: string;
+                            endDate: string;
+                            generatedAt: string;
+                            currency: string;
+                        };
                         totals: {
                             totalDebits: string;
                             totalCredits: string;
@@ -8252,23 +8051,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        metadata: {
-                            entityId: string;
-                            entityName: string;
-                            periodDescription: string;
-                            startDate: string;
-                            endDate: string;
-                            generatedAt: string;
-                            currency: string;
-                        };
                         entries: {
                             account: {
+                                reportGroup: {
+                                    id: string;
+                                    key: string;
+                                    name: string;
+                                    status: string;
+                                    accountType: string;
+                                } | null;
+                                reportCategory: {
+                                    id: string;
+                                    key: string;
+                                    name: string;
+                                    status: string;
+                                } | null;
                                 accountId: string;
                                 accountCode: string;
                                 accountMappedCode: string | null;
                                 accountName: string;
                                 accountType: string;
-                                accountSubtype: string;
                             };
                             id: string;
                             journalId: string;
@@ -8318,6 +8120,15 @@ export interface operations {
                                 };
                             };
                         }[];
+                        metadata: {
+                            entityId: string;
+                            entityName: string;
+                            periodDescription: string;
+                            startDate: string;
+                            endDate: string;
+                            generatedAt: string;
+                            currency: string;
+                        };
                         totals: {
                             totalDebits: string;
                             totalCredits: string;
@@ -9818,13 +9629,13 @@ export interface operations {
                             journalType: string;
                             bankTransactionId: string | null;
                             gst: string;
-                            id: string;
                             description: string | null;
+                            id: string;
                             /** Format: date-time */
                             updatedAt: string;
+                            parentId: string | null;
                             /** Format: date-time */
                             createdAt: string;
-                            parentId: string | null;
                             journalId: string;
                             entityAccountId: string;
                             taxRateId: string;
@@ -9833,15 +9644,15 @@ export interface operations {
                             /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                             debit: string;
                             entityAccount: {
-                                id: string;
                                 name: string;
                                 code: string;
+                                id: string;
                             };
                             taxRate: {
-                                id: string;
                                 name: string;
                                 description: string | null;
                                 code: string;
+                                id: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 rate: string;
                             };
@@ -9934,12 +9745,6 @@ export interface operations {
                     "application/json": {
                         data: {
                             country: string;
-                            legacyDefaults?: {
-                                globalAccountId: string;
-                                code: string;
-                                groupKey: string;
-                                categoryKey: string | null;
-                            }[];
                             xeroReportMappings?: {
                                 [key: string]: {
                                     groupKey: string;
@@ -9969,7 +9774,6 @@ export interface operations {
                                 defaultGroupId: string;
                                 allowedGroupIds: string[];
                             }[];
-                            reportingInputsEnabled: boolean;
                         };
                         meta?: {
                             count: number;
@@ -10062,7 +9866,7 @@ export interface operations {
                         sections: {
                             assets: {
                                 /** @enum {string} */
-                                type: "Equity" | "Assets" | "Liabilities";
+                                type: "Assets" | "Liabilities" | "Equity";
                                 name: string;
                                 groups: {
                                     type: string;
@@ -10073,7 +9877,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10091,7 +9894,7 @@ export interface operations {
                             };
                             liabilities: {
                                 /** @enum {string} */
-                                type: "Equity" | "Assets" | "Liabilities";
+                                type: "Assets" | "Liabilities" | "Equity";
                                 name: string;
                                 groups: {
                                     type: string;
@@ -10102,7 +9905,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10120,7 +9922,7 @@ export interface operations {
                             };
                             equity: {
                                 /** @enum {string} */
-                                type: "Equity" | "Assets" | "Liabilities";
+                                type: "Assets" | "Liabilities" | "Equity";
                                 name: string;
                                 groups: {
                                     type: string;
@@ -10131,7 +9933,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10183,7 +9984,7 @@ export interface operations {
                         sections: {
                             assets: {
                                 /** @enum {string} */
-                                type: "Equity" | "Assets" | "Liabilities";
+                                type: "Assets" | "Liabilities" | "Equity";
                                 name: string;
                                 groups: {
                                     type: string;
@@ -10200,7 +10001,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10224,7 +10024,7 @@ export interface operations {
                             };
                             liabilities: {
                                 /** @enum {string} */
-                                type: "Equity" | "Assets" | "Liabilities";
+                                type: "Assets" | "Liabilities" | "Equity";
                                 name: string;
                                 groups: {
                                     type: string;
@@ -10241,7 +10041,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10265,7 +10064,7 @@ export interface operations {
                             };
                             equity: {
                                 /** @enum {string} */
-                                type: "Equity" | "Assets" | "Liabilities";
+                                type: "Assets" | "Liabilities" | "Equity";
                                 name: string;
                                 groups: {
                                     type: string;
@@ -10282,7 +10081,6 @@ export interface operations {
                                         accountName: string;
                                         /** @enum {string} */
                                         accountType: "Equity" | "Asset" | "Liability";
-                                        accountSubtype: string;
                                         /** @enum {string} */
                                         earningsType?: "retained" | "current-year";
                                         /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10668,7 +10466,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10706,7 +10503,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10744,7 +10540,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10782,7 +10577,6 @@ export interface operations {
                                 accountName: string;
                                 /** @enum {string} */
                                 accountType: "Revenue" | "Expense";
-                                accountSubtype: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 totalCredit: string;
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -11003,7 +10797,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -11022,7 +10815,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -11390,7 +11182,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -11409,7 +11200,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -11757,11 +11547,8 @@ export interface operations {
                 movementStartDate?: string;
                 /** @description End date for movement mode. */
                 movementEndDate?: string;
-                /**
-                 * @description How to group accounts. Use `reportGroup` for saved report groups in the entity's country order. Each group's `type` is its stable key and `name` is its label. Accounts without a saved group appear together under `unassigned`. Use `none` to group rows yourself.
-                 *     **Deprecated.** Use `groupBy=reportGroup` in place of `groupBy=subtype`.
-                 */
-                groupBy?: "type" | "subtype" | "reportGroup" | "none";
+                /** @description How to group accounts. Use `reportGroup` for saved report groups in the entity's country order. Each group's `type` is its stable key and `name` is its label. Accounts without a saved group appear together under `unassigned`. Use `none` to group rows yourself. */
+                groupBy?: "type" | "reportGroup" | "none";
                 /** @description Include accounts with zero balances */
                 includeZeroBalances?: "true" | "false";
                 /** @description Whether to include comparison columns */
@@ -11819,8 +11606,7 @@ export interface operations {
                                 accountCode: string;
                                 accountName: string;
                                 /** @enum {string} */
-                                accountType: "Equity" | "Revenue" | "Expense" | "Asset" | "Liability";
-                                accountSubtype: string;
+                                accountType: "Equity" | "Asset" | "Liability" | "Revenue" | "Expense";
                                 reportGroupKey?: string | null;
                                 reportGroupName?: string;
                                 reportCategoryKey?: string | null;
@@ -11907,8 +11693,7 @@ export interface operations {
                                 accountCode: string;
                                 accountName: string;
                                 /** @enum {string} */
-                                accountType: "Equity" | "Revenue" | "Expense" | "Asset" | "Liability";
-                                accountSubtype: string;
+                                accountType: "Equity" | "Asset" | "Liability" | "Revenue" | "Expense";
                                 reportGroupKey?: string | null;
                                 reportGroupName?: string;
                                 reportCategoryKey?: string | null;
@@ -11956,7 +11741,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - invalid query parameters or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
+            /** @description Bad request - invalid query parameters, retired subtype grouping (GROUP_BY_RETIRED), or missing/invalid system account setup (SYSTEM_ACCOUNT_VALIDATION). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12047,7 +11832,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -12066,7 +11850,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -12131,21 +11914,15 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    name: string;
-                    accountTemplateId: string;
                     /** @enum {string} */
                     type: "individual" | "company" | "trust" | "partnership" | "rental" | "other";
+                    name: string;
+                    accountTemplateId: string;
                     industryCode: string;
                     email?: string;
                     gstNumber?: string;
                     website?: string;
                     bankAccountIds?: string[];
-                    nzbn?: string;
-                    conversionDate?: string | null;
-                    gstFilingStartDate?: string;
-                    isGstRegistered?: boolean;
-                    /** @enum {string} */
-                    gstPeriod?: "2" | "1" | "3" | "6" | "12";
                     accountingLockDate?: string | null;
                     accountingAdminLockDate?: string | null;
                     parties?: {
@@ -12164,6 +11941,12 @@ export interface operations {
                             uniqueIdentifier: string;
                         }[];
                     }[];
+                    nzbn?: string;
+                    conversionDate?: string | null;
+                    gstFilingStartDate?: string;
+                    isGstRegistered?: boolean;
+                    /** @enum {string} */
+                    gstPeriod?: "2" | "1" | "3" | "6" | "12";
                     workspaceDimensionIds?: string[];
                     irdNumber?: string;
                     accountingLockReason?: string;
@@ -12232,7 +12015,6 @@ export interface operations {
                                     code: string;
                                     name: string;
                                     type: string;
-                                    subtype: string;
                                     reportGroup: {
                                         id: string;
                                         key: string;
@@ -12251,7 +12033,6 @@ export interface operations {
                                     mappedCode: string | null;
                                     isSystem: boolean;
                                     systemRole?: string | null;
-                                    parentId?: string | null;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -12414,48 +12195,6 @@ export interface operations {
             };
             /** @description The connection is not connected */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "globalAccounts.list": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        data: {
-                            id: string;
-                            code: string;
-                            name: string;
-                            description: string | null;
-                            type: string;
-                            subtype: string;
-                            isSystem: boolean;
-                            taxCode: string | null;
-                            metadata: unknown;
-                        }[];
-                        meta?: {
-                            count: number;
-                        };
-                    };
-                };
-            };
-            /** @description Unauthorized - Invalid or missing API key */
-            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12995,12 +12734,6 @@ export interface operations {
                     "application/json": {
                         data: {
                             country: string;
-                            legacyDefaults?: {
-                                globalAccountId: string;
-                                code: string;
-                                groupKey: string;
-                                categoryKey: string | null;
-                            }[];
                             xeroReportMappings?: {
                                 [key: string]: {
                                     groupKey: string;
@@ -13031,7 +12764,6 @@ export interface operations {
                                 allowedGroupIds: string[];
                             }[];
                             workspaceId: string;
-                            reportingInputsEnabled: boolean;
                         };
                         meta?: {
                             count: number;
@@ -13283,7 +13015,7 @@ export interface operations {
                     isActive?: boolean;
                     conditions?: {
                         /** @enum {string} */
-                        field: "description" | "type" | "date" | "amount" | "category" | "merchant";
+                        field: "type" | "description" | "date" | "amount" | "category" | "merchant";
                         /** @enum {string} */
                         operator: "endsWith" | "startsWith" | "is" | "equals" | "gte" | "contains" | "gt" | "lt" | "lte" | "between";
                         value: string;
@@ -13548,7 +13280,7 @@ export interface operations {
                     name: string;
                     conditions: {
                         /** @enum {string} */
-                        field: "description" | "type" | "date" | "amount" | "category" | "merchant";
+                        field: "type" | "description" | "date" | "amount" | "category" | "merchant";
                         /** @enum {string} */
                         operator: "endsWith" | "startsWith" | "is" | "equals" | "gte" | "contains" | "gt" | "lt" | "lte" | "between";
                         value: string;
@@ -13580,7 +13312,7 @@ export interface operations {
                     /** @enum {string} */
                     targetType?: "bank_transaction";
                     /** @enum {string} */
-                    source?: "ai" | "manual" | "duplicate" | "transactions_filters" | "transactions_reconcile" | "dimension_proposal" | "demo_seed";
+                    source?: "ai" | "manual" | "duplicate" | "transactions_filters" | "transactions_reconcile" | "transactions_drawer" | "transactions_bulk_actions" | "dimension_proposal" | "demo_seed";
                     expectedWorkspaceId?: string;
                 };
             };

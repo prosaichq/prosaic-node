@@ -146,7 +146,6 @@ export type ReportsCompareTrialBalanceResponse = operations["reports.compareTria
 export type ReportsCompareTrialBalanceParams = operations["reports.compareTrialBalance"]['requestBody']['content']['application/json'];
 export type ExtensionsRequestResponse = operations["extensions.request"]['responses'][200]['content']['application/json'];
 export type ExtensionsRequestParams = operations["extensions.request"]['requestBody']['content']['application/json'];
-export type GlobalAccountsListResponse = operations["globalAccounts.list"]['responses'][200]['content']['application/json'];
 export type GstReturnsListResponse = operations["gstReturns.list"]['responses'][200]['content']['application/json'];
 export type GstReturnsListParams = NonNullable<operations["gstReturns.list"]['parameters']['query']>;
 export type IndustryCodesSearchResponse = operations["industryCodes.search"]['responses'][200]['content']['application/json'];
@@ -207,16 +206,8 @@ export class ChartsResource {
 
   /**
    * Create a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-   * In nonactivated workspaces, creates a chart from global definitions. Every system global
-   * account (see `GET /api/public/v1/global-accounts`, `isSystem: true`) must be present
-   * in `accounts` with `isIncluded: true` — otherwise the request fails with
-   * `SYSTEM_ACCOUNT_VALIDATION` listing all missing accounts. Set
-   * `includeSystemAccounts: true` to have any omitted system accounts added
-   * automatically from their global definitions. Requires API key authentication.
-   *
-   * **Tax codes**: Send a machine code for the workspace country, such as `NZ_GST_15_INC`.
-   * Activated workspaces require a code on each included row. Legacy inputs may omit `taxCode`.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Supply the required system roles explicitly. Included rows need the machine tax code for the workspace country.
    *
    * **Description defaults**: `description` is optional per account; omitting it (or null) leaves
    * the account description empty.
@@ -228,9 +219,9 @@ export class ChartsResource {
 
   /**
    * Get chart of accounts template accounts
-   * Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). When `includeHidden=true`, also returns global accounts not in the template with `isIncluded=false`. Requires API key authentication.
+   * Returns paginated accounts from a chart-of-accounts **template** (the read-only blueprint entities are provisioned from). Requires API key authentication.
    *
-   * Each included account also exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries. subtype remains the legacy compatibility value, independent of report placement. Hidden global suggestions have systemRole=null and no saved report assignment.
+   * Each saved account exposes its nullable confirmed systemRole and saved reportGroup/reportCategory summaries.
    *
    * **Important**: The `id` values returned by this endpoint are *template account* IDs (`TemplateAccount.id`). They are **not** the IDs of an entity's actual GL accounts — do not use them to post journals or look up reconciliation activity.
    *
@@ -245,11 +236,10 @@ export class ChartsResource {
 
   /**
    * Add a single account to a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-   * Adds one account to a chart of accounts template without resending the full account list. To
-   * add a legacy top-level account in a nonactivated workspace, provide its global account `code`; to add a legacy child
-   * account, provide `code`, `name`, and `parentCode` (the child code must be `{parentCode}.{digits}`).
-   * Activated additions are provisioned to linked charts under the same rules as an editor save. Requires bearer authentication.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Add one independent account without resending the full list. Supply the code, name,
+   * machine tax code, reporting choice and saved template version. The new account
+   * follows the editor's rules for provisioning into linked charts.
    *
    */
   createAccount(chartId: string, params: ChartsCreateAccountParams, options: RequestOptions = {}): APIPromise<ChartsCreateAccountResponse> {
@@ -259,8 +249,7 @@ export class ChartsResource {
   /**
    * Delete a single account from a chart of accounts template
    * Removes one account from a chart of accounts template without resending the full account list.
-   * The removal propagates to every entity using the template. Accounts that have journal entries,
-   * child accounts, or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
+   * The removal propagates to every entity using the template. Accounts that have journal entries or are system accounts cannot be removed. `accountId` is the TemplateAccount ID
    * from `GET /charts/{chartId}`.
    * Requires bearer authentication.
    *
@@ -271,10 +260,9 @@ export class ChartsResource {
 
   /**
    * Update a single account in a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Updates one account in a chart of accounts template without resending the full account list.
-   * Supports `name`, `description`, `taxCode`, `mappedCode` and `code` (rename, kept under the same
-   * parent). A code rename cascades non-destructively to every entity account derived from this
+   * Supports `name`, `description`, `taxCode`, `mappedCode` and `code`. A code rename cascades non-destructively to every entity account derived from this
    * template account (balances and customizations are preserved). Metadata changes follow existing propagation policy for entities
    * using the template. Omitted fields preserve their existing values; send `description: null` to
    * clear the description. `accountId` is the TemplateAccount ID from `GET /charts/{chartId}`.
@@ -295,25 +283,14 @@ export class ChartsResource {
 
   /**
    * Update a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Updates a chart of accounts template. When `accounts` is provided it fully replaces the
-   * template's account list (delegates to updateAccountTemplateAccounts and propagates to all
-   * entities). When `accounts` is omitted, only the provided template metadata (`name`,
+   * template's account list and propagates changes to the entities using it.
+   * When `accounts` is omitted, only the provided template metadata (`name`,
    * `description`) is updated and accounts are left untouched. Omit a metadata field to preserve
-   * its existing value, or send `description: null` to clear the description. A full replacement
-   * list in a nonactivated workspace must still contain every
-   * system account (`GET /api/public/v1/global-accounts`, `isSystem: true`) with
-   * `isIncluded: true` — otherwise the request fails with `SYSTEM_ACCOUNT_VALIDATION` listing
-   * all missing accounts. Set `includeSystemAccounts: true` to carry over any omitted system
-   * accounts automatically. For surgical single-account changes use the
-   * `/charts/{chartId}/accounts` endpoints instead. Requires API key authentication.
-   *
-   * **Tax codes**: Send `taxCodeValue` from `GET /api/public/v1/charts/{chartId}` as `taxCode`
-   * when writing. Activated replacements require a machine code for each included row.
-   *
-   * **Legacy field preserve/clear semantics**: For each account, omitting a field (`description`, `taxCode`,
-   * `mappedCode`) preserves its existing value, while an explicit null clears it (taxCode clears to
-   * `NZ_GST_0_NONE`).
+   * its existing value, or send `description: null` to clear the description.
+   * A replacement retains all required system roles and uses the machine tax code for each included row.
+   * To change one row, use the `/charts/{chartId}/accounts` endpoints instead.
    *
    */
   update(chartId: string, params: ChartsUpdateParams = {}, options: RequestOptions = {}): APIPromise<ChartsUpdateResponse> {
@@ -666,16 +643,15 @@ export class EntityAccountsResource {
   constructor(private readonly transport: Transport) {}
   /**
    * List chart of accounts for an entity
-   * Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification; subtype remains the legacy compatibility value and may differ from current report placement. Null category with a saved group is valid.
+   * Returns chart account codes configured for the specified entity. Supports filtering by system accounts and excluded accounts. Requires API key authentication and entity access. reportGroup and reportCategory expose the saved reporting classification. Null category with a saved group is valid.
    */
   list(entityId: string, params: EntityAccountsListParams = {}, options: RequestOptions = {}): APIListPromise<EntityAccountsListResponse> {
     return new APIListPromise(this.transport.request<EntityAccountsListResponse>("GET", `/api/public/v1/entities/${pathParam(entityId)}/charts`, { query: params }, options));
   }
 
   /**
-   * Create a child account in the chart of accounts
-   * Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
-   *
+   * Create an independently classified entity chart account
+   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before creating an account. Submit reporting.groupKey and explicit reporting.categoryKey. Use null for a valid group-only assignment. Type derives from the report group.
    */
   create(entityId: string, params: EntityAccountsCreateParams, options: RequestOptions = {}): APIPromise<EntityAccountsCreateResponse> {
     return new APIPromise(this.transport.request<EntityAccountsCreateResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts`, { body: params }, options));
@@ -719,7 +695,7 @@ export class EntityAccountsResource {
 
   /**
    * Delete or hide an entity account
-   * Deletes a custom child account or hides a template-based child account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
+   * Deletes a custom account or hides a template-based account by creating an exclusion. Requires entity delete permission. Parent accounts cannot be deleted. Accounts assigned a system role or linked to bank accounts, fixed assets or inter-entity transfers cannot be deleted.
    */
   del(entityId: string, accountId: string, options: RequestOptions = {}): APIPromise<EntityAccountsDelResponse> {
     return new APIPromise(this.transport.request<EntityAccountsDelResponse>("POST", `/api/public/v1/entities/${pathParam(entityId)}/charts/${pathParam(accountId)}/delete`, {}, options));
@@ -735,7 +711,7 @@ export class EntityAccountsResource {
 
   /**
    * Update an entity account
-   * Discover GET /api/public/v1/entities/{entityId}/report-categories before a write. In activated scope, create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). All active workspaces must allow the write. Type derives from group. A contract mismatch or stale pair returns 409; reload and rediscover without automatically retrying a mutation. Stored subtype output remains a compatibility value.
+   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.
    *
    */
   update(entityId: string, accountId: string, params: EntityAccountsUpdateParams = {}, options: RequestOptions = {}): APIPromise<EntityAccountsUpdateResponse> {
@@ -1452,17 +1428,6 @@ export class ExtensionsResource {
   }
 }
 
-export class GlobalAccountsResource {
-  constructor(private readonly transport: Transport) {}
-  /**
-   * List all global accounts
-   * Returns the full system account library (global accounts). These are the master accounts from which templates are built. Requires API key authentication.
-   */
-  list(options: RequestOptions = {}): APIListPromise<GlobalAccountsListResponse> {
-    return new APIListPromise(this.transport.request<GlobalAccountsListResponse>("GET", `/api/public/v1/global-accounts`, {}, options));
-  }
-}
-
 export class IndustryCodesResource {
   constructor(private readonly transport: Transport) {}
   /**
@@ -1686,7 +1651,6 @@ export class Resources {
   readonly reports: ReportsResource;
   readonly transactions: TransactionsResource;
   readonly extensions: ExtensionsResource;
-  readonly globalAccounts: GlobalAccountsResource;
   readonly industryCodes: IndustryCodesResource;
   readonly me: MeResource;
   readonly nzbn: NzbnResource;
@@ -1716,7 +1680,6 @@ export class Resources {
     this.reports = new ReportsResource(transport);
     this.transactions = new TransactionsResource(transport);
     this.extensions = new ExtensionsResource(transport);
-    this.globalAccounts = new GlobalAccountsResource(transport);
     this.industryCodes = new IndustryCodesResource(transport);
     this.me = new MeResource(transport);
     this.nzbn = new NzbnResource(transport);

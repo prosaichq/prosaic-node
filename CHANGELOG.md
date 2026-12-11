@@ -1,7 +1,19 @@
 # Changelog
 
-## 0.1.0-alpha.3 (unreleased)
+## 0.1.0-alpha.6 (unreleased)
 
+- Removed chart account `parentId` responses and `parentCode` inputs. Send the complete account code and saved reporting assignment. For example, send `code: '200.1'` alone as the code for an independent account. Journal and report-group parent fields retain their existing meaning.
+
+## 0.1.0-alpha.5 (unreleased)
+
+- Removed `globalAccounts.list()` and the `includeHidden` option on `charts.listAccounts()`. Use the saved standard chart for preset accounts, `reportCategories.listForWorkspace()` for reporting choices, and `entityAccounts.list(entityId, { includeExcluded: true })` to see excluded accounts on an entity.
+
+## 0.1.0-alpha.4 (unreleased)
+
+- Regenerated the SDK against the 11 December 2026 API contract. Chart writes use saved reporting in every workspace. Taxonomy discovery returns reporting choices without the rollout flag or legacy account defaults.
+- `reports.trialBalance()` uses the saved reporting fields for classification. Replace `groupBy: "subtype"` with `groupBy: "reportGroup"` and read `reportGroup` and `reportCategory` in place of `accountSubtype`.
+- Entity and template chart accounts use `type`, `reportGroup`, and `reportCategory` in place of the retired `subtype` field, including accounts nested in bank and transaction results. Omit `subtype` when creating a chart template. General ledger rows expose saved reporting placement in place of `accountSubtype`.
+- Account rows in `reports.balanceSheet()` and `reports.profitLoss()` use `accountType` and their report sections. Read the saved group and category from the entity chart when you need the classification for a specific account.
 - Invoice reads and writes (`invoices.list()`, `retrieve()`, `create()`, `createDraft()` and `update()`) return `currency`, the ISO 4217 code of the invoice's entity, such as `NZD` or `AUD`. Every amount on the invoice is in this currency.
 - Added `workspaceFixedAssetTypes.list()`, `create()` and `del()` for fixed asset types defined once per workspace by account code and copied into entities on their assigned chart templates. `create()` takes `templateIds` and an optional `applyToExistingEntities`, which also copies the type into entities already on those templates and returns the counts as `applied`; entities missing an account code or already holding a matching type are skipped. A malformed body returns `400 INVALID_JSON`, a template outside the workspace `400 INVALID_TEMPLATE_IDS`, a clashing asset account code on the same template `409 DUPLICATE_ASSET_ACCOUNT_CODE`, and a different authenticated workspace than `expectedWorkspaceId` `409 WORKSPACE_MISMATCH`. `del()` stops the type reaching new entities and leaves types already copied untouched. Workspace staff only. Writes are never retried automatically.
 - Refreshed the reviewed contract. `fixedAssets.create()`, `journals.create()`, `journals.void()` and `transactions.reconcile()` document `409 ACCOUNTING_PERIOD_LOCKED` for a date inside the entity's locked period. `reports.compareTrialBalance()` documents `503 TRIAL_BALANCE_NOT_READY` while recent journal lines are still reaching the report; retry later. `charts.create()` validation errors list up to 50 indexed `accountIssues` with `totalAccountIssues`. `entities.create()` accepts `accountingLockDate`, `accountingAdminLockDate` and `accountingLockReason`. `reports.depreciationSchedule()` metadata includes the entity's `countryCode`. Bill and invoice operations no longer mention feature flags: `invoices.create()` documents that a `contactId` is needed, because finalising always posts the invoice to accounts receivable.
@@ -33,6 +45,10 @@
 - Added `fixedAssets.activate()`, which activates up to 100 draft fixed assets and is what starts them depreciating. Each is activated independently, so the response lists `activated` and `failed` and a failure does not roll back the rest. No purchase journal posts. An asset needs a type, both dates, a purchase price, a method and exactly one of a rate or a useful life, and every dimension the entity requires.
 - Added `fixedAssets.del()`, which permanently deletes a draft fixed asset. Drafts only: an active or disposed asset has posted journals behind it and returns `409`.
 - Entity responses carry `conversionDate` and `gstFilingStartDate`, the day the entity's books moved into Prosaic and the first day of its first GST period here. Both are calendar dates in the entity's own timezone, and null when they were never recorded.
+
+## 0.1.0-alpha.3 (source tag)
+
+- Regenerated from the 12 November 2026 API snapshot: 81 operations across 25 resource groups.
 - Added `fixedAssets.update()`, which changes a draft fixed asset. Fields you leave out keep their stored values, and `null` clears a field that can be empty. An asset's own depreciation method, rate and useful life override its asset type's defaults. Rate and useful life are exclusive: setting one clears the other, and method `'none'` clears both. An active or disposed asset returns `409`.
 - Deliberate breaking API v1 chart-write update in activated workspaces: create accounts with an explicit report group and category choice (null for eligible group-only accounts); account type derives from group. Parent inputs remain supported only in nonactivated workspaces. API URL version `/v1`, package version and workspace capability are separate.
 - Added `reportCategories.listForWorkspace()` for discovery before an entity exists. Entity discovery exposes capability across every active workspace. Writes recheck policy and return `CHART_INPUT_CONTRACT_MISMATCH` (409) when the contract changed, or `CHART_INPUT_POLICY_UNAVAILABLE` (503).

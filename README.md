@@ -6,7 +6,7 @@ Build accounting integrations with Prosaic in TypeScript or JavaScript. Read tra
 
 **Node.js 22+ · TypeScript types included · ESM and CommonJS · No runtime dependencies**
 
-> **Alpha — `0.1.0-alpha.3`.** Alpha releases are published under the `next` tag.
+> **Alpha — `0.1.0-alpha.6`.** Alpha releases are published under the `next` tag.
 
 ## Installation
 
@@ -227,12 +227,13 @@ Retries respect `Retry-After` within the request deadline. **Writes and OAuth to
 <details>
 <summary>Endpoint-specific details</summary>
 
-- `charts.listAccounts(chartId)` lists a template's accounts. With `includeHidden: true`, the response is unpaginated.
+- `charts.listAccounts(chartId)` lists a template's saved accounts. Chart accounts have independent codes, so `200` and `200.1` each carry their own saved reporting choices. Read the workspace's standard template for preset accounts and call `reportCategories.listForWorkspace()` for reporting choices.
 - Chart reads expose display tax labels; writes need machine tax codes from entity tax rates.
-- Chart writes follow the selected workspace capability. Discover `reportCategories.listForWorkspace()` before creating a template. Activated included rows need `groupKey`, explicit `categoryKey` (nullable when eligible), and appropriate `systemRole` choices. Full replacement carries stable IDs, each row’s `expectedUpdatedAt`, and the template `expectedUpdatedAt`. Template account reporting edits use `expectedTemplateUpdatedAt` plus row `expectedUpdatedAt`. Metadata-only updates preserve classification. Validated API saves are ready to use immediately and follow the editor’s propagation rules. Call `charts.listAccounts(chartId, { summary: true })` to read `templateUpdatedAt` without downloading account rows. Use `{ editable: true }` to get the versioned update payload. See [Chart of accounts](https://developer.prosaic.works/docs/ledger/chart-of-accounts) and the [system-account example](examples/system-accounts.ts).
+- Discover the workspace’s reporting choices with `reportCategories.listForWorkspace()` before creating a template. Included rows need `groupKey`, explicit `categoryKey` (nullable when eligible), and appropriate `systemRole` choices. Full replacement carries stable IDs, each row’s `expectedUpdatedAt`, and the template `expectedUpdatedAt`. Template account reporting edits use `expectedTemplateUpdatedAt` plus row `expectedUpdatedAt`. Metadata-only updates preserve classification. Validated API saves are ready to use immediately and follow the editor’s propagation rules. Call `charts.listAccounts(chartId, { summary: true })` to read `templateUpdatedAt` without downloading account rows. Use `{ editable: true }` to get the versioned update payload. See [Chart of accounts](https://developer.prosaic.works/docs/ledger/chart-of-accounts) and the [system-account example](examples/system-accounts.ts).
 - Use `entityAccounts.previewChanges()` to validate and review updates, custom creations, and template account hides for one entity. Each batch allows up to 250 changes in total, including up to 50 creations. Updates and hides use the current Prosaic account code. Supply the entity’s current template ID as `expectedTemplateId`, or `null` for an entity without a template. After review, submit the same batch to `entityAccounts.applyChanges()` with its `previewToken` and a new `idempotencyKey`. Apply saves the whole batch together. If the response is lost, resend the identical request with the same key to get the original result. A stale preview requires a new preview and review. See the [bulk entity chart example](examples/entity-chart-bulk.ts).
-- `reportCategories.listForWorkspace()` returns the authorised workspace’s country taxonomy, `workspaceId` and `reportingInputsEnabled`, before an entity exists. `reportCategories.list(entityId)` exposes capability across all active workspaces and returns the complete taxonomy for the authorised entity's country. Headings are structure only (`isAssignable: false`). A group's `allowGroupOnly` permission does not remove category requirements for bank or asset-account functions. See the [discovery example](examples/report-categories.ts).
-- Chart accounts expose saved `reportGroup` and nullable `reportCategory` summaries. A non-null group with a null category is a group-only assignment; a null group means unassigned. Use these fields for current reporting. `subtype` preserves legacy compatibility values and can differ from current report placement.
+- `reportCategories.listForWorkspace()` returns the authorised workspace’s country taxonomy and `workspaceId` before an entity exists. `reportCategories.list(entityId)` returns the complete taxonomy for the authorised entity’s country. Headings are structure only (`isAssignable: false`). A group's `allowGroupOnly` permission does not remove category requirements for bank or asset-account functions. See the [discovery example](examples/report-categories.ts).
+- Chart accounts expose the account `type`, saved `reportGroup`, and nullable `reportCategory`. A non-null group with a null category is a group-only assignment. A null group means unassigned. Use the saved group and category for reporting.
+- For trial balance reports, pass `groupBy: 'reportGroup'` to use the entity’s saved reporting groups.
 - `journals.void()` and `journals.attachFiles()` take `logicalJournalId`, not the journal version's `id`.
 - `journals.createBulk()` records up to 100 journals and 1,000 lines in one transaction: all of them or none. `autoPost` is required. Send an `idempotencyKey` to make a retry safe, because the SDK never retries it for you. A rejected set throws an `APIError` whose `details.problems` lists each problem with its journal's position in the request.
 - `fixedAssets.update()` changes a draft fixed asset. Send only the fields to change: omitted fields keep their stored values, and `null` clears a field that can be empty. `depreciationRate` is a percentage, and it overrides the asset type's default rate. Setting a rate clears a stored useful life, and the reverse. An active or disposed asset returns `409`.
@@ -247,17 +248,17 @@ Retries respect `Retry-After` within the request deadline. **Writes and OAuth to
 
 ## API coverage
 
-This alpha includes 105 operations across 28 resource groups, generated from the checked-in [API contract](openapi/prosaic.json).
+This alpha includes 108 operations across 29 resource groups, generated from the checked-in [API contract](openapi/prosaic.json).
 
-| Area                         | Resources                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| Identity and setup           | `me`, `version`, `entities`, `clients`, `nzbn`, `industryCodes`                |
-| Accounts and dimensions      | `charts`, `entityAccounts`, `globalAccounts`, `dimensions`, `reportCategories` |
-| Transactions and journals    | `transactions`, `bankAccounts`, `journals`, `changeSets`                       |
-| Financial reporting          | `ledger`, `generalLedger`, `reports`, `gstReturns`                             |
-| Contacts, invoices and bills | `contacts`, `invoices`, `bills`                                                |
-| Assets and files             | `fixedAssets`, `fixedAssetTypes`, `files`                                      |
-| Automation and extensions    | `rules`, `scheduledTasks`, `extensions`                                        |
+| Area                         | Resources                                                       |
+| ---------------------------- | --------------------------------------------------------------- |
+| Identity and setup           | `me`, `version`, `entities`, `clients`, `nzbn`, `industryCodes` |
+| Accounts and dimensions      | `charts`, `entityAccounts`, `dimensions`, `reportCategories`    |
+| Transactions and journals    | `transactions`, `bankAccounts`, `journals`, `changeSets`        |
+| Financial reporting          | `ledger`, `generalLedger`, `reports`, `gstReturns`              |
+| Contacts, invoices and bills | `contacts`, `invoices`, `bills`                                 |
+| Assets and files             | `fixedAssets`, `fixedAssetTypes`, `files`                       |
+| Automation and extensions    | `rules`, `scheduledTasks`, `extensions`                         |
 
 Use the [API resource reference](docs/api-reference.md) to find a method, and the [developer documentation](https://developer.prosaic.works/) for the wider API.
 
