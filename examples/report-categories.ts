@@ -7,7 +7,7 @@ const client = new Prosaic(apiKey, { baseUrl: process.env.PROSAIC_BASE_URL });
 
 // Workspace discovery works before creating an entity or template.
 const { data: workspaceTaxonomy } = await client.reportCategories.listForWorkspace();
-console.log(workspaceTaxonomy.workspaceId, workspaceTaxonomy.reportingInputsEnabled);
+console.log(workspaceTaxonomy.workspaceId, workspaceTaxonomy.country);
 
 // Look up a value from the Xero Chart of Accounts export's Report Code column.
 const { data: xeroLookup } = await client.charts.listXeroReportMappings();
@@ -15,7 +15,6 @@ console.log(xeroLookup.country, xeroLookup.mappings['ASS.CUR.BAN']);
 
 // Country comes from the authorised entity. Headings are structure, not choices.
 const { data: taxonomy } = await client.reportCategories.list(entityId);
-console.log('Every active workspace ready:', taxonomy.reportingInputsEnabled);
 for (const group of taxonomy.groups.filter((group) => group.isAssignable)) {
   console.log(group.key, group.name, { allowGroupOnly: group.allowGroupOnly });
 }

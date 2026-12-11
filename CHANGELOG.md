@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.1.0-alpha.3 (unreleased)
+## 0.1.0-alpha.4 (unreleased)
 
+- Regenerated the SDK against the 11 December 2026 API contract. Chart writes use saved reporting in every workspace. Taxonomy discovery returns reporting choices without the rollout flag or legacy account defaults.
 - `reports.trialBalance()` uses the saved reporting fields for classification. Replace `groupBy: "subtype"` with `groupBy: "reportGroup"` and read `reportGroup` and `reportCategory` in place of `accountSubtype`.
 - Entity and template chart accounts use `type`, `reportGroup`, and `reportCategory` in place of the retired `subtype` field, including accounts nested in bank and transaction results. Omit `subtype` when creating a chart template. General ledger rows expose saved reporting placement in place of `accountSubtype`.
 - Account rows in `reports.balanceSheet()` and `reports.profitLoss()` use `accountType` and their report sections. Read the saved group and category from the entity chart when you need the classification for a specific account.
@@ -36,6 +37,10 @@
 - Added `fixedAssets.activate()`, which activates up to 100 draft fixed assets and is what starts them depreciating. Each is activated independently, so the response lists `activated` and `failed` and a failure does not roll back the rest. No purchase journal posts. An asset needs a type, both dates, a purchase price, a method and exactly one of a rate or a useful life, and every dimension the entity requires.
 - Added `fixedAssets.del()`, which permanently deletes a draft fixed asset. Drafts only: an active or disposed asset has posted journals behind it and returns `409`.
 - Entity responses carry `conversionDate` and `gstFilingStartDate`, the day the entity's books moved into Prosaic and the first day of its first GST period here. Both are calendar dates in the entity's own timezone, and null when they were never recorded.
+
+## 0.1.0-alpha.3 (source tag)
+
+- Regenerated from the 12 November 2026 API snapshot: 81 operations across 25 resource groups.
 - Added `fixedAssets.update()`, which changes a draft fixed asset. Fields you leave out keep their stored values, and `null` clears a field that can be empty. An asset's own depreciation method, rate and useful life override its asset type's defaults. Rate and useful life are exclusive: setting one clears the other, and method `'none'` clears both. An active or disposed asset returns `409`.
 - Deliberate breaking API v1 chart-write update in activated workspaces: create accounts with an explicit report group and category choice (null for eligible group-only accounts); account type derives from group. Parent inputs remain supported only in nonactivated workspaces. API URL version `/v1`, package version and workspace capability are separate.
 - Added `reportCategories.listForWorkspace()` for discovery before an entity exists. Entity discovery exposes capability across every active workspace. Writes recheck policy and return `CHART_INPUT_CONTRACT_MISMATCH` (409) when the contract changed, or `CHART_INPUT_POLICY_UNAVAILABLE` (503).

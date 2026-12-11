@@ -6,7 +6,7 @@ Build accounting integrations with Prosaic in TypeScript or JavaScript. Read tra
 
 **Node.js 22+ · TypeScript types included · ESM and CommonJS · No runtime dependencies**
 
-> **Alpha — `0.1.0-alpha.3`.** Alpha releases are published under the `next` tag.
+> **Alpha — `0.1.0-alpha.4`.** Alpha releases are published under the `next` tag.
 
 ## Installation
 
@@ -229,9 +229,9 @@ Retries respect `Retry-After` within the request deadline. **Writes and OAuth to
 
 - `charts.listAccounts(chartId)` lists a template's accounts. With `includeHidden: true`, the response is unpaginated.
 - Chart reads expose display tax labels; writes need machine tax codes from entity tax rates.
-- Chart writes follow the selected workspace capability. Discover `reportCategories.listForWorkspace()` before creating a template. Activated included rows need `groupKey`, explicit `categoryKey` (nullable when eligible), and appropriate `systemRole` choices. Full replacement carries stable IDs, each row’s `expectedUpdatedAt`, and the template `expectedUpdatedAt`. Template account reporting edits use `expectedTemplateUpdatedAt` plus row `expectedUpdatedAt`. Metadata-only updates preserve classification. Validated API saves are ready to use immediately and follow the editor’s propagation rules. Call `charts.listAccounts(chartId, { summary: true })` to read `templateUpdatedAt` without downloading account rows. Use `{ editable: true }` to get the versioned update payload. See [Chart of accounts](https://developer.prosaic.works/docs/ledger/chart-of-accounts) and the [system-account example](examples/system-accounts.ts).
+- Discover the workspace’s reporting choices with `reportCategories.listForWorkspace()` before creating a template. Included rows need `groupKey`, explicit `categoryKey` (nullable when eligible), and appropriate `systemRole` choices. Full replacement carries stable IDs, each row’s `expectedUpdatedAt`, and the template `expectedUpdatedAt`. Template account reporting edits use `expectedTemplateUpdatedAt` plus row `expectedUpdatedAt`. Metadata-only updates preserve classification. Validated API saves are ready to use immediately and follow the editor’s propagation rules. Call `charts.listAccounts(chartId, { summary: true })` to read `templateUpdatedAt` without downloading account rows. Use `{ editable: true }` to get the versioned update payload. See [Chart of accounts](https://developer.prosaic.works/docs/ledger/chart-of-accounts) and the [system-account example](examples/system-accounts.ts).
 - Use `entityAccounts.previewChanges()` to validate and review updates, custom creations, and template account hides for one entity. Each batch allows up to 250 changes in total, including up to 50 creations. Updates and hides use the current Prosaic account code. Supply the entity’s current template ID as `expectedTemplateId`, or `null` for an entity without a template. After review, submit the same batch to `entityAccounts.applyChanges()` with its `previewToken` and a new `idempotencyKey`. Apply saves the whole batch together. If the response is lost, resend the identical request with the same key to get the original result. A stale preview requires a new preview and review. See the [bulk entity chart example](examples/entity-chart-bulk.ts).
-- `reportCategories.listForWorkspace()` returns the authorised workspace’s country taxonomy, `workspaceId` and `reportingInputsEnabled`, before an entity exists. `reportCategories.list(entityId)` exposes capability across all active workspaces and returns the complete taxonomy for the authorised entity's country. Headings are structure only (`isAssignable: false`). A group's `allowGroupOnly` permission does not remove category requirements for bank or asset-account functions. See the [discovery example](examples/report-categories.ts).
+- `reportCategories.listForWorkspace()` returns the authorised workspace’s country taxonomy and `workspaceId` before an entity exists. `reportCategories.list(entityId)` returns the complete taxonomy for the authorised entity’s country. Headings are structure only (`isAssignable: false`). A group's `allowGroupOnly` permission does not remove category requirements for bank or asset-account functions. See the [discovery example](examples/report-categories.ts).
 - Chart accounts expose the account `type`, saved `reportGroup`, and nullable `reportCategory`. A non-null group with a null category is a group-only assignment. A null group means unassigned. Use the saved group and category for reporting.
 - For trial balance reports, pass `groupBy: 'reportGroup'` to use the entity’s saved reporting groups.
 - `journals.void()` and `journals.attachFiles()` take `logicalJournalId`, not the journal version's `id`.
@@ -248,7 +248,7 @@ Retries respect `Retry-After` within the request deadline. **Writes and OAuth to
 
 ## API coverage
 
-This alpha includes 105 operations across 28 resource groups, generated from the checked-in [API contract](openapi/prosaic.json).
+This alpha includes 108 operations across 29 resource groups, generated from the checked-in [API contract](openapi/prosaic.json).
 
 | Area                         | Resources                                                                      |
 | ---------------------------- | ------------------------------------------------------------------------------ |

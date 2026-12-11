@@ -237,11 +237,10 @@ export class ChartsResource {
 
   /**
    * Add a single account to a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
-   * Adds one account to a chart of accounts template without resending the full account list. To
-   * add a legacy top-level account in a nonactivated workspace, provide its global account `code`; to add a legacy child
-   * account, provide `code`, `name`, and `parentCode` (the child code must be `{parentCode}.{digits}`).
-   * Activated additions are provisioned to linked charts under the same rules as an editor save. Requires bearer authentication.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Add one independent account without resending the full list. Supply the code, name,
+   * machine tax code, reporting choice and saved template version. The new account
+   * follows the editor's rules for provisioning into linked charts.
    *
    */
   createAccount(chartId: string, params: ChartsCreateAccountParams, options: RequestOptions = {}): APIPromise<ChartsCreateAccountResponse> {
@@ -263,10 +262,9 @@ export class ChartsResource {
 
   /**
    * Update a single account in a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Updates one account in a chart of accounts template without resending the full account list.
-   * Supports `name`, `description`, `taxCode`, `mappedCode` and `code` (rename, kept under the same
-   * parent). A code rename cascades non-destructively to every entity account derived from this
+   * Supports `name`, `description`, `taxCode`, `mappedCode` and `code`. A code rename cascades non-destructively to every entity account derived from this
    * template account (balances and customizations are preserved). Metadata changes follow existing propagation policy for entities
    * using the template. Omitted fields preserve their existing values; send `description: null` to
    * clear the description. `accountId` is the TemplateAccount ID from `GET /charts/{chartId}`.
@@ -287,25 +285,14 @@ export class ChartsResource {
 
   /**
    * Update a chart of accounts template
-   * Discover the current workspace contract at GET /api/public/v1/report-categories before writing. In activated workspaces, included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Nonactivated workspaces retain parent inputs and reject reporting inputs. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+   * Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
    * Updates a chart of accounts template. When `accounts` is provided it fully replaces the
-   * template's account list (delegates to updateAccountTemplateAccounts and propagates to all
-   * entities). When `accounts` is omitted, only the provided template metadata (`name`,
+   * template's account list and propagates changes to the entities using it.
+   * When `accounts` is omitted, only the provided template metadata (`name`,
    * `description`) is updated and accounts are left untouched. Omit a metadata field to preserve
-   * its existing value, or send `description: null` to clear the description. A full replacement
-   * list in a nonactivated workspace must still contain every
-   * system account (`GET /api/public/v1/global-accounts`, `isSystem: true`) with
-   * `isIncluded: true` — otherwise the request fails with `SYSTEM_ACCOUNT_VALIDATION` listing
-   * all missing accounts. Set `includeSystemAccounts: true` to carry over any omitted system
-   * accounts automatically. For surgical single-account changes use the
-   * `/charts/{chartId}/accounts` endpoints instead. Requires API key authentication.
-   *
-   * **Tax codes**: Send `taxCodeValue` from `GET /api/public/v1/charts/{chartId}` as `taxCode`
-   * when writing. Activated replacements require a machine code for each included row.
-   *
-   * **Legacy field preserve/clear semantics**: For each account, omitting a field (`description`, `taxCode`,
-   * `mappedCode`) preserves its existing value, while an explicit null clears it (taxCode clears to
-   * `NZ_GST_0_NONE`).
+   * its existing value, or send `description: null` to clear the description.
+   * A replacement retains all required system roles and uses the machine tax code for each included row.
+   * To change one row, use the `/charts/{chartId}/accounts` endpoints instead.
    *
    */
   update(chartId: string, params: ChartsUpdateParams = {}, options: RequestOptions = {}): APIPromise<ChartsUpdateResponse> {

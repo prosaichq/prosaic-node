@@ -66,8 +66,17 @@ void client.clients.create({ name: 'Example', email: 'example@example.test', sen
 // @ts-expect-error the workspace ID must be a string
 void client.clients.create({ name: 'Example', email: 'example@example.test', expectedWorkspaceId: 123 });
 `;
-writeFileSync(join(fixture, 'esm.mts'), typed + billTypes + workspaceTypes);
-writeFileSync(join(fixture, 'cjs.cts'), typed + billTypes + workspaceTypes);
+const reportingTypes = `
+void client.reports.trialBalance('e', { groupBy: 'reportGroup' }).then(result => {
+  const account = result.accountGroups[0]?.accounts[0];
+  account?.reportGroup?.key satisfies string | undefined;
+  account?.reportCategory?.key satisfies string | undefined;
+});
+// @ts-expect-error trial balance grouping uses saved report groups.
+void client.reports.trialBalance('e', { groupBy: 'subtype' });
+`;
+writeFileSync(join(fixture, 'esm.mts'), typed + billTypes + workspaceTypes + reportingTypes);
+writeFileSync(join(fixture, 'cjs.cts'), typed + billTypes + workspaceTypes + reportingTypes);
 execFileSync(
   'yarn',
   [
