@@ -1497,7 +1497,7 @@
             }
           },
           "400": {
-            "description": "Bad request - invalid pagination or the retired hidden-account option"
+            "description": "Bad Request - Invalid pagination parameters"
           },
           "401": {
             "description": "Unauthorized - Invalid or missing API key"

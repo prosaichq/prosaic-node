@@ -2757,7 +2757,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Bad request - invalid pagination or the retired hidden-account option */
+            /** @description Bad Request - Invalid pagination parameters */
             400: {
                 headers: {
                     [name: string]: unknown;
