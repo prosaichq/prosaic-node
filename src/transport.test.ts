@@ -1,7 +1,14 @@
 import Prosaic, {
+  type BankAccountsLinkResponse,
   type ChartsUpdateParams,
+  type ClientsListBankAccountsResponse,
+  type ClientsListTransactionsResponse,
+  type EntitiesCreateResponse,
+  type EntitiesListResponse,
+  type EntitiesUpdateResponse,
   type EntityAccountsListResponse,
   type ReportsTrialBalanceParams,
+  type TransactionsListResponse,
 } from './index.js';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Transport } from './transport.js';
@@ -75,8 +82,23 @@ describe('HTTP transport', () => {
     const result = await client.charts.listAccounts('chart/id');
     type TemplateAccount = (typeof result)['data'][number];
     type EntityAccount = EntityAccountsListResponse['data'][number];
+    type NestedEntityAccount = NonNullable<
+      | ClientsListBankAccountsResponse['data'][number]['entityAccount']
+      | ClientsListTransactionsResponse['data'][number]['bankAccount']['entityAccount']
+      | BankAccountsLinkResponse['data'][number]['entityAccount']
+      | EntitiesUpdateResponse['data']['bankAccounts'][number]['entityAccount']
+      | Extract<
+          TransactionsListResponse['data'][number]['bankAccount'],
+          { entityAccount: unknown }
+        >['entityAccount']
+      | EntitiesListResponse['data'][number]['bankAccounts'][number]['entityAccount']
+      | EntitiesCreateResponse['data']['bankAccounts'][number]['entityAccount']
+    >;
     expectTypeOf<
-      Extract<keyof TemplateAccount | keyof EntityAccount, 'subtype' | 'isIncluded'>
+      Extract<
+        keyof TemplateAccount | keyof EntityAccount | keyof NestedEntityAccount,
+        'subtype' | 'isIncluded'
+      >
     >().toBeNever();
     expect(result.data[0]?.systemRole).toBe('GST');
     expect(result.data[1]?.systemRole).toBeNull();

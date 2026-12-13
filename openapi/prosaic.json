@@ -2385,9 +2385,6 @@
                               "isExcluded": {
                                 "type": "boolean"
                               },
-                              "isIncluded": {
-                                "type": "boolean"
-                              },
                               "source": {
                                 "type": "string",
                                 "enum": [
@@ -2865,9 +2862,6 @@
                                     "nullable": true
                                   },
                                   "isExcluded": {
-                                    "type": "boolean"
-                                  },
-                                  "isIncluded": {
                                     "type": "boolean"
                                   },
                                   "source": {
@@ -5055,9 +5049,6 @@
                                 "nullable": true
                               },
                               "isExcluded": {
-                                "type": "boolean"
-                              },
-                              "isIncluded": {
                                 "type": "boolean"
                               },
                               "source": {
@@ -22639,9 +22630,6 @@
                                   "isExcluded": {
                                     "type": "boolean"
                                   },
-                                  "isIncluded": {
-                                    "type": "boolean"
-                                  },
                                   "source": {
                                     "type": "string",
                                     "enum": [
@@ -23667,9 +23655,6 @@
                                         "nullable": true
                                       },
                                       "isExcluded": {
-                                        "type": "boolean"
-                                      },
-                                      "isIncluded": {
                                         "type": "boolean"
                                       },
                                       "source": {
@@ -25818,9 +25803,6 @@
                                     "isExcluded": {
                                       "type": "boolean"
                                     },
-                                    "isIncluded": {
-                                      "type": "boolean"
-                                    },
                                     "source": {
                                       "type": "string",
                                       "enum": [
@@ -26469,9 +26451,6 @@
                                     "nullable": true
                                   },
                                   "isExcluded": {
-                                    "type": "boolean"
-                                  },
-                                  "isIncluded": {
                                     "type": "boolean"
                                   },
                                   "source": {
