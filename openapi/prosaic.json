@@ -8950,15 +8950,6 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "taxCode": {
-                    "type": "string"
-                  },
                   "reporting": {
                     "type": "object",
                     "properties": {
@@ -8976,13 +8967,13 @@
                     ],
                     "additionalProperties": false
                   },
-                  "parentAccountId": {
+                  "code": {
                     "type": "string"
                   },
-                  "parentAccountCode": {
+                  "name": {
                     "type": "string"
                   },
-                  "parentMappedCode": {
+                  "taxCode": {
                     "type": "string"
                   },
                   "description": {
@@ -8995,6 +8986,7 @@
                   }
                 },
                 "required": [
+                  "reporting",
                   "code",
                   "name",
                   "taxCode"

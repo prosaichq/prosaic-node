@@ -5717,16 +5717,13 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    code: string;
-                    name: string;
-                    taxCode: string;
-                    reporting?: {
+                    reporting: {
                         groupKey: string;
                         categoryKey: string | null;
                     };
-                    parentAccountId?: string;
-                    parentAccountCode?: string;
-                    parentMappedCode?: string;
+                    code: string;
+                    name: string;
+                    taxCode: string;
                     description?: string | null;
                     mappedCode?: string | null;
                 };

@@ -12,7 +12,13 @@ describe('flat chart account contract', () => {
   it('exposes saved reporting and a complete code on chart writes', () => {
     expectTypeOf<ChartsCreateAccountParams>().not.toHaveProperty('parentCode');
     expectTypeOf<EntityAccountsCreateParams>().not.toHaveProperty('parentCode');
-    expectTypeOf<EntityAccountsCreateParams>().toHaveProperty('reporting');
+    expectTypeOf<EntityAccountsCreateParams>().not.toHaveProperty('parentAccountId');
+    expectTypeOf<EntityAccountsCreateParams>().not.toHaveProperty('parentAccountCode');
+    expectTypeOf<EntityAccountsCreateParams>().not.toHaveProperty('parentMappedCode');
+    expectTypeOf<EntityAccountsCreateParams['reporting']>().toEqualTypeOf<{
+      groupKey: string;
+      categoryKey: string | null;
+    }>();
   });
 
   it('returns entity and template accounts without chart parents', () => {

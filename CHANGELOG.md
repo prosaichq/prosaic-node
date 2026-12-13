@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.1.0-alpha.6 (unreleased)
+## 0.1.0-alpha.7 (source tag)
+
+- `entityAccounts.create()` requires `reporting` with a `groupKey` and an explicit `categoryKey`. Use `categoryKey: null` when the group allows an account without a category. The request type omits the retired parent-account fields.
+
+## 0.1.0-alpha.6 (source tag)
 
 - Template writes use each account's explicit `systemRole` without an `includeSystemAccounts` option. Template write rows still use `isIncluded`. Use `isExcluded` to inspect entity account exclusions.
 - Removed `isIncluded` from linked account types returned by bank-account, entity and client reads. The entity transactions list retains its optional `isIncluded` field for compatibility.
