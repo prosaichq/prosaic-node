@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `entityAccounts.create()` requires `reporting` with a `groupKey` and an explicit `categoryKey`. Use `categoryKey: null` when the group allows an account without a category. The request type omits the retired parent-account fields.
+
 ## 0.1.0-alpha.6 (unreleased)
 
 - Template writes use each account's explicit `systemRole` without an `includeSystemAccounts` option. Template write rows still use `isIncluded`. Use `isExcluded` to inspect entity account exclusions.
