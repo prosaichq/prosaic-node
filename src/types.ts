@@ -2724,9 +2724,8 @@ export interface operations {
                             mappedCode: string | null;
                             code: string;
                             id: string;
-                            systemRole?: string | null;
+                            systemRole: string | null;
                             updatedAt?: string;
-                            isSystem: boolean;
                             reportCategoryReviewedAt?: string | null;
                             reportCategoryReviewVersion?: number;
                             reportCategory: {
@@ -3133,8 +3132,8 @@ export interface operations {
                                 taxCode: string;
                                 description: string | null;
                                 mappedCode: string | null;
-                                isSystem: boolean;
-                                systemRole?: string | null;
+                                systemRole: string | null;
+                                isInterEntity: boolean;
                                 isExcluded?: boolean;
                                 /** @enum {string} */
                                 source?: "template" | "overridden" | "custom";
@@ -3310,8 +3309,8 @@ export interface operations {
                                     taxCode: string;
                                     description: string | null;
                                     mappedCode: string | null;
-                                    isSystem: boolean;
-                                    systemRole?: string | null;
+                                    systemRole: string | null;
+                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
@@ -4132,8 +4131,8 @@ export interface operations {
                                 taxCode: string;
                                 description: string | null;
                                 mappedCode: string | null;
-                                isSystem: boolean;
-                                systemRole?: string | null;
+                                systemRole: string | null;
+                                isInterEntity: boolean;
                                 isExcluded?: boolean;
                                 /** @enum {string} */
                                 source?: "template" | "overridden" | "custom";
@@ -5236,8 +5235,8 @@ export interface operations {
                             taxCode: string;
                             description: string | null;
                             mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
+                            systemRole: string | null;
+                            isInterEntity: boolean;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -5600,7 +5599,7 @@ export interface operations {
     "entityAccounts.list": {
         parameters: {
             query?: {
-                /** @description Include system-generated accounts (GST, Rounding, Retained Earnings, etc.) in the response. Defaults to true so all account codes are available for mapping (e.g. importing a trial balance or journals). Pass includeSystem=false to exclude system accounts. */
+                /** @description Defaults to true so integrations can map every account code. Set to false to omit accounts with an assigned system role and dedicated posting accounts for transfers between entities. */
                 includeSystem?: string;
                 /** @description Include accounts that have been excluded from the entity's chart. When true, excluded accounts are returned with isExcluded=true flag, and their data comes from the template account. */
                 includeExcluded?: string;
@@ -5644,8 +5643,8 @@ export interface operations {
                             taxCode: string;
                             description: string | null;
                             mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
+                            systemRole: string | null;
+                            isInterEntity: boolean;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -5761,8 +5760,8 @@ export interface operations {
                             taxCode: string;
                             description: string | null;
                             mappedCode: string | null;
-                            isSystem: boolean;
-                            systemRole?: string | null;
+                            systemRole: string | null;
+                            isInterEntity: boolean;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -10802,8 +10801,8 @@ export interface operations {
                                     taxCode: string;
                                     description: string | null;
                                     mappedCode: string | null;
-                                    isSystem: boolean;
-                                    systemRole?: string | null;
+                                    systemRole: string | null;
+                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
@@ -11186,8 +11185,8 @@ export interface operations {
                                     taxCode: string;
                                     description: string | null;
                                     mappedCode: string | null;
-                                    isSystem: boolean;
-                                    systemRole?: string | null;
+                                    systemRole: string | null;
+                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     isIncluded?: boolean;
                                     /** @enum {string} */
@@ -11836,8 +11835,8 @@ export interface operations {
                                     taxCode: string;
                                     description: string | null;
                                     mappedCode: string | null;
-                                    isSystem: boolean;
-                                    systemRole?: string | null;
+                                    systemRole: string | null;
+                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
@@ -12018,8 +12017,8 @@ export interface operations {
                                     taxCode: string;
                                     description: string | null;
                                     mappedCode: string | null;
-                                    isSystem: boolean;
-                                    systemRole?: string | null;
+                                    systemRole: string | null;
+                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";

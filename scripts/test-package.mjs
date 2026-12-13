@@ -75,8 +75,19 @@ void client.reports.trialBalance('e', { groupBy: 'reportGroup' }).then(result =>
 // @ts-expect-error trial balance grouping uses saved report groups.
 void client.reports.trialBalance('e', { groupBy: 'subtype' });
 `;
-writeFileSync(join(fixture, 'esm.mts'), typed + billTypes + workspaceTypes + reportingTypes);
-writeFileSync(join(fixture, 'cjs.cts'), typed + billTypes + workspaceTypes + reportingTypes);
+const chartAccountTypes = `
+void client.entityAccounts.list('e', { includeSystem: 'false' }).then(({ data }) => {
+  for (const account of data) {
+    account.systemRole satisfies string | null;
+    account.isInterEntity satisfies boolean;
+    // @ts-expect-error account property was retired
+    void account.isSystem;
+  }
+});
+`;
+const declarations = typed + billTypes + workspaceTypes + reportingTypes + chartAccountTypes;
+writeFileSync(join(fixture, 'esm.mts'), declarations);
+writeFileSync(join(fixture, 'cjs.cts'), declarations);
 execFileSync(
   'yarn',
   [

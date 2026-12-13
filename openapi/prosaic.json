@@ -1361,9 +1361,6 @@
                           "updatedAt": {
                             "type": "string"
                           },
-                          "isSystem": {
-                            "type": "boolean"
-                          },
                           "reportCategoryReviewedAt": {
                             "type": "string",
                             "nullable": true
@@ -1446,7 +1443,7 @@
                           "mappedCode",
                           "code",
                           "id",
-                          "isSystem",
+                          "systemRole",
                           "reportCategory",
                           "reportGroup"
                         ],
@@ -2375,12 +2372,12 @@
                                 "type": "string",
                                 "nullable": true
                               },
-                              "isSystem": {
-                                "type": "boolean"
-                              },
                               "systemRole": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "isInterEntity": {
+                                "type": "boolean"
                               },
                               "isExcluded": {
                                 "type": "boolean"
@@ -2404,7 +2401,8 @@
                               "taxCode",
                               "description",
                               "mappedCode",
-                              "isSystem"
+                              "isInterEntity",
+                              "systemRole"
                             ],
                             "additionalProperties": false,
                             "nullable": true
@@ -2854,12 +2852,12 @@
                                     "type": "string",
                                     "nullable": true
                                   },
-                                  "isSystem": {
-                                    "type": "boolean"
-                                  },
                                   "systemRole": {
                                     "type": "string",
                                     "nullable": true
+                                  },
+                                  "isInterEntity": {
+                                    "type": "boolean"
                                   },
                                   "isExcluded": {
                                     "type": "boolean"
@@ -2883,7 +2881,8 @@
                                   "taxCode",
                                   "description",
                                   "mappedCode",
-                                  "isSystem"
+                                  "isInterEntity",
+                                  "systemRole"
                                 ],
                                 "additionalProperties": false,
                                 "nullable": true
@@ -5041,12 +5040,12 @@
                                 "type": "string",
                                 "nullable": true
                               },
-                              "isSystem": {
-                                "type": "boolean"
-                              },
                               "systemRole": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "isInterEntity": {
+                                "type": "boolean"
                               },
                               "isExcluded": {
                                 "type": "boolean"
@@ -5070,7 +5069,8 @@
                               "taxCode",
                               "description",
                               "mappedCode",
-                              "isSystem"
+                              "isInterEntity",
+                              "systemRole"
                             ],
                             "additionalProperties": false,
                             "nullable": true
@@ -7749,12 +7749,12 @@
                           "type": "string",
                           "nullable": true
                         },
-                        "isSystem": {
-                          "type": "boolean"
-                        },
                         "systemRole": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "isInterEntity": {
+                          "type": "boolean"
                         },
                         "isExcluded": {
                           "type": "boolean"
@@ -7778,7 +7778,8 @@
                         "taxCode",
                         "description",
                         "mappedCode",
-                        "isSystem"
+                        "isInterEntity",
+                        "systemRole"
                       ],
                       "additionalProperties": false
                     },
@@ -8658,7 +8659,7 @@
             "name": "includeSystem",
             "in": "query",
             "required": false,
-            "description": "Include system-generated accounts (GST, Rounding, Retained Earnings, etc.) in the response. Defaults to true so all account codes are available for mapping (e.g. importing a trial balance or journals). Pass includeSystem=false to exclude system accounts.",
+            "description": "Defaults to true so integrations can map every account code. Set to false to omit accounts with an assigned system role and dedicated posting accounts for transfers between entities.",
             "schema": {
               "type": "string"
             },
@@ -8793,12 +8794,12 @@
                             "type": "string",
                             "nullable": true
                           },
-                          "isSystem": {
-                            "type": "boolean"
-                          },
                           "systemRole": {
                             "type": "string",
                             "nullable": true
+                          },
+                          "isInterEntity": {
+                            "type": "boolean"
                           },
                           "isExcluded": {
                             "type": "boolean"
@@ -8822,7 +8823,8 @@
                           "taxCode",
                           "description",
                           "mappedCode",
-                          "isSystem"
+                          "isInterEntity",
+                          "systemRole"
                         ],
                         "additionalProperties": false
                       }
@@ -9094,12 +9096,12 @@
                           "type": "string",
                           "nullable": true
                         },
-                        "isSystem": {
-                          "type": "boolean"
-                        },
                         "systemRole": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "isInterEntity": {
+                          "type": "boolean"
                         },
                         "isExcluded": {
                           "type": "boolean"
@@ -9123,7 +9125,8 @@
                         "taxCode",
                         "description",
                         "mappedCode",
-                        "isSystem"
+                        "isInterEntity",
+                        "systemRole"
                       ],
                       "additionalProperties": false
                     },
@@ -22612,12 +22615,12 @@
                                     "type": "string",
                                     "nullable": true
                                   },
-                                  "isSystem": {
-                                    "type": "boolean"
-                                  },
                                   "systemRole": {
                                     "type": "string",
                                     "nullable": true
+                                  },
+                                  "isInterEntity": {
+                                    "type": "boolean"
                                   },
                                   "isExcluded": {
                                     "type": "boolean"
@@ -22641,7 +22644,8 @@
                                   "taxCode",
                                   "description",
                                   "mappedCode",
-                                  "isSystem"
+                                  "isInterEntity",
+                                  "systemRole"
                                 ],
                                 "additionalProperties": false,
                                 "nullable": true
@@ -23639,12 +23643,12 @@
                                         "type": "string",
                                         "nullable": true
                                       },
-                                      "isSystem": {
-                                        "type": "boolean"
-                                      },
                                       "systemRole": {
                                         "type": "string",
                                         "nullable": true
+                                      },
+                                      "isInterEntity": {
+                                        "type": "boolean"
                                       },
                                       "isExcluded": {
                                         "type": "boolean"
@@ -23671,7 +23675,8 @@
                                       "taxCode",
                                       "description",
                                       "mappedCode",
-                                      "isSystem"
+                                      "isInterEntity",
+                                      "systemRole"
                                     ],
                                     "additionalProperties": false,
                                     "nullable": true
@@ -25788,12 +25793,12 @@
                                       "type": "string",
                                       "nullable": true
                                     },
-                                    "isSystem": {
-                                      "type": "boolean"
-                                    },
                                     "systemRole": {
                                       "type": "string",
                                       "nullable": true
+                                    },
+                                    "isInterEntity": {
+                                      "type": "boolean"
                                     },
                                     "isExcluded": {
                                       "type": "boolean"
@@ -25817,7 +25822,8 @@
                                     "taxCode",
                                     "description",
                                     "mappedCode",
-                                    "isSystem"
+                                    "isInterEntity",
+                                    "systemRole"
                                   ],
                                   "additionalProperties": false,
                                   "nullable": true
@@ -26438,12 +26444,12 @@
                                     "type": "string",
                                     "nullable": true
                                   },
-                                  "isSystem": {
-                                    "type": "boolean"
-                                  },
                                   "systemRole": {
                                     "type": "string",
                                     "nullable": true
+                                  },
+                                  "isInterEntity": {
+                                    "type": "boolean"
                                   },
                                   "isExcluded": {
                                     "type": "boolean"
@@ -26467,7 +26473,8 @@
                                   "taxCode",
                                   "description",
                                   "mappedCode",
-                                  "isSystem"
+                                  "isInterEntity",
+                                  "systemRole"
                                 ],
                                 "additionalProperties": false,
                                 "nullable": true
