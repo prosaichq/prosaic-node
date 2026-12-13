@@ -711,7 +711,7 @@ export class EntityAccountsResource {
 
   /**
    * Update an entity account
-   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before a reporting edit. Create with reporting.groupKey and explicit reporting.categoryKey (null for eligible group-only accounts); omit legacy parent references. Metadata-only patches preserve reporting. Reporting updates require reporting.expected with the saved pair (or null for an unassigned account). Type derives from group. For 409 CHART_INPUT_CONTRACT_MISMATCH, check the available report groups and categories and review the request. For a stale pair, reread the account before preparing another write.
+   * Discover the entity's report groups and categories at GET /api/public/v1/entities/{entityId}/report-categories before editing reporting. Submit reporting.groupKey, an explicit reporting.categoryKey (null for an eligible group-only assignment), and reporting.expected with the saved pair (or null for an unassigned account). Metadata-only patches preserve reporting. The report group determines the account type. If the saved pair changed, reread the account before editing it again.
    *
    */
   update(entityId: string, accountId: string, params: EntityAccountsUpdateParams = {}, options: RequestOptions = {}): APIPromise<EntityAccountsUpdateResponse> {

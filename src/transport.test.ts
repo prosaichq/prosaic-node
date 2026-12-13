@@ -1,7 +1,14 @@
 import Prosaic, {
+  type BankAccountsLinkResponse,
   type ChartsUpdateParams,
+  type ClientsListBankAccountsResponse,
+  type ClientsListTransactionsResponse,
+  type EntitiesCreateResponse,
+  type EntitiesListResponse,
+  type EntitiesUpdateResponse,
   type EntityAccountsListResponse,
   type ReportsTrialBalanceParams,
+  type TransactionsListResponse,
 } from './index.js';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { Transport } from './transport.js';
@@ -43,11 +50,11 @@ describe('HTTP transport', () => {
     expect(result.accountGroups[0]?.accounts[0]?.netBalance).toBe('7500.01');
   });
 
-  it('preserves automatic system-account inclusion and exposes inherited roles on reads', async () => {
+  it('sends explicit template roles and exposes saved roles on reads', async () => {
     const params: ChartsUpdateParams = {
-      includeSystemAccounts: true,
-      accounts: [{ code: '8500', description: 'Tax control', isIncluded: true }],
+      accounts: [{ code: '8500', description: 'Tax control', isIncluded: true, systemRole: 'GST' }],
     };
+    expectTypeOf<Extract<keyof ChartsUpdateParams, 'includeSystemAccounts'>>().toBeNever();
     const client = new Prosaic('test-key', {
       fetch: async (input, init) => {
         const path = new URL(String(input)).pathname;
@@ -75,10 +82,33 @@ describe('HTTP transport', () => {
     const result = await client.charts.listAccounts('chart/id');
     type TemplateAccount = (typeof result)['data'][number];
     type EntityAccount = EntityAccountsListResponse['data'][number];
-    expectTypeOf<Extract<keyof TemplateAccount | keyof EntityAccount, 'subtype'>>().toBeNever();
+    type AccountKeys<T> = T extends object ? keyof T : never;
+    type NestedEntityAccountKeys = AccountKeys<
+      | ClientsListBankAccountsResponse['data'][number]['entityAccount']
+      | ClientsListTransactionsResponse['data'][number]['bankAccount']['entityAccount']
+      | BankAccountsLinkResponse['data'][number]['entityAccount']
+      | EntitiesUpdateResponse['data']['bankAccounts'][number]['entityAccount']
+      | EntitiesListResponse['data'][number]['bankAccounts'][number]['entityAccount']
+      | EntitiesCreateResponse['data']['bankAccounts'][number]['entityAccount']
+    >;
+    expectTypeOf<
+      Extract<
+        keyof TemplateAccount | keyof EntityAccount | NestedEntityAccountKeys,
+        'subtype' | 'isIncluded'
+      >
+    >().toBeNever();
     expect(result.data[0]?.systemRole).toBe('GST');
     expect(result.data[1]?.systemRole).toBeNull();
   });
+  it('preserves the optional legacy field on the entity transactions list', () => {
+    type LinkedBankAccount = Extract<
+      TransactionsListResponse['data'][number]['bankAccount'],
+      { entityAccount: unknown }
+    >;
+    type Account = NonNullable<LinkedBankAccount['entityAccount']>;
+    expectTypeOf<Pick<Account, 'isIncluded'>>().toEqualTypeOf<{ isIncluded?: boolean }>();
+  });
+
   it('sends bearer auth, workspace overrides and comma-separated query filters while preserving the envelope', async () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(String(input));
