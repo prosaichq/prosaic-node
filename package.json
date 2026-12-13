@@ -46,7 +46,8 @@
     "generate": "node --import tsx scripts/generate.ts",
     "generate:check": "node --import tsx scripts/generate.ts --check",
     "build": "node scripts/build.mjs",
-    "prepack": "yarn build"
+    "prepare": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

@@ -1,11 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const tsc = require.resolve('typescript/bin/tsc');
 
 for (const format of ['esm', 'cjs']) {
   execFileSync(
-    'yarn',
+    process.execPath,
     [
-      'tsc',
+      tsc,
       '-p',
       'tsconfig.build.json',
       '--module',
