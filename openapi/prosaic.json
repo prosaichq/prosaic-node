@@ -23657,6 +23657,9 @@
                                       "isExcluded": {
                                         "type": "boolean"
                                       },
+                                      "isIncluded": {
+                                        "type": "boolean"
+                                      },
                                       "source": {
                                         "type": "string",
                                         "enum": [

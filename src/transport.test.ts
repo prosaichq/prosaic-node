@@ -82,27 +82,33 @@ describe('HTTP transport', () => {
     const result = await client.charts.listAccounts('chart/id');
     type TemplateAccount = (typeof result)['data'][number];
     type EntityAccount = EntityAccountsListResponse['data'][number];
-    type NestedEntityAccount = NonNullable<
+    type AccountKeys<T> = T extends object ? keyof T : never;
+    type NestedEntityAccountKeys = AccountKeys<
       | ClientsListBankAccountsResponse['data'][number]['entityAccount']
       | ClientsListTransactionsResponse['data'][number]['bankAccount']['entityAccount']
       | BankAccountsLinkResponse['data'][number]['entityAccount']
       | EntitiesUpdateResponse['data']['bankAccounts'][number]['entityAccount']
-      | Extract<
-          TransactionsListResponse['data'][number]['bankAccount'],
-          { entityAccount: unknown }
-        >['entityAccount']
       | EntitiesListResponse['data'][number]['bankAccounts'][number]['entityAccount']
       | EntitiesCreateResponse['data']['bankAccounts'][number]['entityAccount']
     >;
     expectTypeOf<
       Extract<
-        keyof TemplateAccount | keyof EntityAccount | keyof NestedEntityAccount,
+        keyof TemplateAccount | keyof EntityAccount | NestedEntityAccountKeys,
         'subtype' | 'isIncluded'
       >
     >().toBeNever();
     expect(result.data[0]?.systemRole).toBe('GST');
     expect(result.data[1]?.systemRole).toBeNull();
   });
+  it('preserves the optional legacy field on the entity transactions list', () => {
+    type LinkedBankAccount = Extract<
+      TransactionsListResponse['data'][number]['bankAccount'],
+      { entityAccount: unknown }
+    >;
+    type Account = NonNullable<LinkedBankAccount['entityAccount']>;
+    expectTypeOf<Pick<Account, 'isIncluded'>>().toEqualTypeOf<{ isIncluded?: boolean }>();
+  });
+
   it('sends bearer auth, workspace overrides and comma-separated query filters while preserving the envelope', async () => {
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(String(input));
