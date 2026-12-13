@@ -32,6 +32,9 @@ export async function createChartWithSystemAccounts(
 
 /**
  * Identify accounts assigned a chart role or used to post transfers between entities.
+ *
+ * Integrations can use the saved role to locate a configured account such as GST and the transfer marker to recognize dedicated transfer accounts.
+ *
  * @param client - Authenticated Prosaic client for the selected workspace
  * @param entityId - Entity whose chart to read
  * @returns The entity's chart role and transfer posting accounts

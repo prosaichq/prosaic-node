@@ -124,6 +124,14 @@ describe('HTTP transport', () => {
       { id: 'transfer', code: '9001', systemRole: null, isInterEntity: true },
     ];
     const client = new Prosaic('test-key', {
+      /**
+       * Simulate chart responses with and without the optional filter.
+       * The fixture checks that the SDK forwards the filter and passes the server's account indicators through to the caller.
+       *
+       * @example
+       * // GET /api/public/v1/entities/entity%2Fid/charts?includeSystem=false
+       * // Returns only the ordinary account.
+       */
       fetch: async (input, init) => {
         const url = new URL(String(input));
         expect(url.pathname).toBe('/api/public/v1/entities/entity%2Fid/charts');
