@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-alpha.9 (unreleased)
+
+- Chart template account `taxCode` accepts every Australian tax rate, named as Xero AU names them: `AU_GST_10_CAP` (GST on Capital), `AU_GST_0_INC` (GST Free Income), `AU_GST_0_EXP` (GST Free Expenses) and `AU_GST_0_CAP` (GST Free Capital) join the existing codes in `charts.create()`, `charts.update()`, `charts.createAccount()`, `charts.updateAccount()` and `charts.retrieve()`. `AU_GST_0_EXPORT` is now GST Free Exports only; use `AU_GST_0_INC` or `AU_GST_0_EXP` for other GST-free sales and purchases.
+- `charts.updateAccount()` documentation no longer mentions parent-only classification writes, which the API no longer accepts.
+
 ## 0.1.0-alpha.8
 
 - Removed `isSystem` from chart account responses, including accounts nested in bank, client, entity and transaction results. Read `systemRole` for the assigned purpose and `isInterEntity` for entity accounts used to post transfers between entities. `entityAccounts.list(entityId, { includeSystem: 'false' })` excludes both groups; the default includes them.
