@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-alpha.8
+
+- Removed `isSystem` from chart account responses, including accounts nested in bank, client, entity and transaction results. Read `systemRole` for the assigned purpose and `isInterEntity` for entity accounts used to post transfers between entities. `entityAccounts.list(entityId, { includeSystem: 'false' })` excludes both groups; the default includes them.
+
 ## 0.1.0-alpha.7 (source tag)
 
 - `entityAccounts.create()` requires `reporting` with a `groupKey` and an explicit `categoryKey`. Use `categoryKey: null` when the group allows an account without a category. The request type omits the retired parent-account fields.

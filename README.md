@@ -6,12 +6,12 @@ Build accounting integrations with Prosaic in TypeScript or JavaScript. Read tra
 
 **Node.js 22+ · TypeScript types included · ESM and CommonJS · No runtime dependencies**
 
-> **Alpha — `0.1.0-alpha.7`.** This release is available from its GitHub tag.
+> **Alpha — `0.1.0-alpha.8`.** This release is available from its GitHub tag.
 
 ## Installation
 
 ```sh
-yarn add prosaic-node@github:prosaichq/prosaic-node#tag=v0.1.0-alpha.7
+yarn add prosaic-node@github:prosaichq/prosaic-node#tag=v0.1.0-alpha.8
 ```
 
 ## Your first API request

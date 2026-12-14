@@ -29,3 +29,22 @@ export async function createChartWithSystemAccounts(
   }
   return chart.id;
 }
+
+/**
+ * Identify accounts assigned a chart role or used to post transfers between entities.
+ *
+ * Integrations can use the saved role to locate a configured account such as GST and the transfer marker to recognize dedicated transfer accounts.
+ *
+ * @param client - Authenticated Prosaic client for the selected workspace
+ * @param entityId - Entity whose chart to read
+ * @returns The entity's chart role and transfer posting accounts
+ * @example
+ * ```typescript
+ * const accounts = await listSystemAccounts(client, entityId);
+ * const gst = accounts.find((account) => account.systemRole === 'GST');
+ * ```
+ */
+export async function listSystemAccounts(client: Prosaic, entityId: string) {
+  const { data: accounts } = await client.entityAccounts.list(entityId);
+  return accounts.filter((account) => account.systemRole !== null || account.isInterEntity);
+}

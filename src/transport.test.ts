@@ -6,7 +6,9 @@ import Prosaic, {
   type EntitiesCreateResponse,
   type EntitiesListResponse,
   type EntitiesUpdateResponse,
+  type EntityAccountsCreateResponse,
   type EntityAccountsListResponse,
+  type EntityAccountsUpdateResponse,
   type ReportsTrialBalanceParams,
   type TransactionsListResponse,
 } from './index.js';
@@ -83,7 +85,7 @@ describe('HTTP transport', () => {
     type TemplateAccount = (typeof result)['data'][number];
     type EntityAccount = EntityAccountsListResponse['data'][number];
     type AccountKeys<T> = T extends object ? keyof T : never;
-    type NestedEntityAccountKeys = AccountKeys<
+    type NestedEntityAccount = NonNullable<
       | ClientsListBankAccountsResponse['data'][number]['entityAccount']
       | ClientsListTransactionsResponse['data'][number]['bankAccount']['entityAccount']
       | BankAccountsLinkResponse['data'][number]['entityAccount']
@@ -91,15 +93,64 @@ describe('HTTP transport', () => {
       | EntitiesListResponse['data'][number]['bankAccounts'][number]['entityAccount']
       | EntitiesCreateResponse['data']['bankAccounts'][number]['entityAccount']
     >;
+    type EntityChartAccount =
+      | EntityAccount
+      | EntityAccountsCreateResponse['data']
+      | EntityAccountsUpdateResponse['data']
+      | NestedEntityAccount;
     expectTypeOf<
       Extract<
-        keyof TemplateAccount | keyof EntityAccount | NestedEntityAccountKeys,
-        'subtype' | 'isIncluded'
+        keyof TemplateAccount | AccountKeys<EntityChartAccount>,
+        'subtype' | 'isIncluded' | 'isSystem'
       >
     >().toBeNever();
+    expectTypeOf<Pick<TemplateAccount, 'systemRole'>>().toEqualTypeOf<{
+      systemRole: string | null;
+    }>();
+    expectTypeOf<Extract<keyof TemplateAccount, 'isInterEntity'>>().toBeNever();
+    expectTypeOf<Pick<EntityChartAccount, 'systemRole' | 'isInterEntity'>>().toEqualTypeOf<{
+      systemRole: string | null;
+      isInterEntity: boolean;
+    }>();
     expect(result.data[0]?.systemRole).toBe('GST');
     expect(result.data[1]?.systemRole).toBeNull();
   });
+
+  it('passes the entity chart filter and preserves the two account indicators', async () => {
+    const ordinary = { id: 'ordinary', code: '4000', systemRole: null, isInterEntity: false };
+    const accounts = [
+      ordinary,
+      { id: 'gst', code: '8500', systemRole: 'GST', isInterEntity: false },
+      { id: 'transfer', code: '9001', systemRole: null, isInterEntity: true },
+    ];
+    const client = new Prosaic('test-key', {
+      /**
+       * Simulate chart responses with and without the optional filter.
+       * The fixture checks that the SDK forwards the filter and passes the server's account indicators through to the caller.
+       *
+       * @example
+       * // GET /api/public/v1/entities/entity%2Fid/charts?includeSystem=false
+       * // Returns only the ordinary account.
+       */
+      fetch: async (input, init) => {
+        const url = new URL(String(input));
+        expect(url.pathname).toBe('/api/public/v1/entities/entity%2Fid/charts');
+        expect(init?.method).toBe('GET');
+        if (!url.searchParams.has('includeSystem')) return json({ data: accounts, count: 3 });
+        expect(url.searchParams.get('includeSystem')).toBe('false');
+        return json({ data: [ordinary], count: 1 });
+      },
+    });
+
+    await expect(client.entityAccounts.list('entity/id')).resolves.toEqual({
+      data: accounts,
+      count: 3,
+    });
+    await expect(
+      client.entityAccounts.list('entity/id', { includeSystem: 'false' }),
+    ).resolves.toEqual({ data: [ordinary], count: 1 });
+  });
+
   it('preserves the optional legacy field on the entity transactions list', () => {
     type LinkedBankAccount = Extract<
       TransactionsListResponse['data'][number]['bankAccount'],
@@ -107,6 +158,11 @@ describe('HTTP transport', () => {
     >;
     type Account = NonNullable<LinkedBankAccount['entityAccount']>;
     expectTypeOf<Pick<Account, 'isIncluded'>>().toEqualTypeOf<{ isIncluded?: boolean }>();
+    expectTypeOf<Extract<keyof Account, 'isSystem'>>().toBeNever();
+    expectTypeOf<Pick<Account, 'systemRole' | 'isInterEntity'>>().toEqualTypeOf<{
+      systemRole: string | null;
+      isInterEntity: boolean;
+    }>();
   });
 
   it('sends bearer auth, workspace overrides and comma-separated query filters while preserving the envelope', async () => {
