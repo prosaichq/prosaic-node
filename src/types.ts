@@ -33,7 +33,7 @@ export interface paths {
         put?: never;
         /**
          * Update a single account in a chart of accounts template
-         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Parent-only and mixed classification writes are rejected. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
+         * @description Discover the workspace's report groups and categories at GET /api/public/v1/report-categories before writing. Included accounts need groupKey and an explicit categoryKey (null is valid for eligible group-only accounts); type derives from the group. Metadata-only updates preserve saved reporting. Validated reporting writes are accepted under the authenticated user. Reporting edits require saved template and row versions; reload after 409.
          *     Updates one account in a chart of accounts template without resending the full account list.
          *     Supports `name`, `description`, `taxCode`, `mappedCode` and `code`. A code rename cascades non-destructively to every entity account derived from this
          *     template account (balances and customizations are preserved). Metadata changes follow existing propagation policy for entities
@@ -2481,7 +2481,7 @@ export interface operations {
                     name?: string;
                     description?: string | null;
                     /** @enum {string|null} */
-                    taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
+                    taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_10_CAP" | "AU_GST_0_INC" | "AU_GST_0_EXP" | "AU_GST_0_CAP" | "AU_GST_0_EXPORT" | "AU_GST_0_INPUT" | "AU_GST_0_NONE" | null;
                     mappedCode?: string | null;
                     code?: string;
                     id?: string;
@@ -2556,7 +2556,7 @@ export interface operations {
                     code: string;
                     name?: string | null;
                     /** @enum {string|null} */
-                    taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
+                    taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_10_CAP" | "AU_GST_0_INC" | "AU_GST_0_EXP" | "AU_GST_0_CAP" | "AU_GST_0_EXPORT" | "AU_GST_0_INPUT" | "AU_GST_0_NONE" | null;
                     description?: string | null;
                     mappedCode?: string | null;
                     id?: string;
@@ -2704,7 +2704,7 @@ export interface operations {
                                 name: string;
                                 expectedUpdatedAt: string;
                                 /** @enum {string} */
-                                taxCode: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT";
+                                taxCode: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_10_CAP" | "AU_GST_0_INC" | "AU_GST_0_EXP" | "AU_GST_0_CAP" | "AU_GST_0_EXPORT" | "AU_GST_0_INPUT" | "AU_GST_0_NONE";
                                 groupKey: string;
                                 categoryKey: string | null;
                                 description: string | null;
@@ -2717,23 +2717,13 @@ export interface operations {
                         templateUpdatedAt: string;
                         data: {
                             taxCodeValue: string | null;
-                            type: string;
-                            name: string;
-                            description: string | null;
-                            taxCode: string;
-                            mappedCode: string | null;
-                            code: string;
                             id: string;
-                            systemRole: string | null;
                             updatedAt?: string;
                             reportCategoryReviewedAt?: string | null;
                             reportCategoryReviewVersion?: number;
-                            reportCategory: {
-                                id: string;
-                                key: string;
-                                name: string;
-                                status: string;
-                            } | null;
+                            code: string;
+                            name: string;
+                            type: string;
                             reportGroup: {
                                 id: string;
                                 key: string;
@@ -2741,6 +2731,16 @@ export interface operations {
                                 status: string;
                                 accountType: string;
                             } | null;
+                            reportCategory: {
+                                id: string;
+                                key: string;
+                                name: string;
+                                status: string;
+                            } | null;
+                            taxCode: string;
+                            description: string | null;
+                            mappedCode: string | null;
+                            systemRole: string | null;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -2807,7 +2807,7 @@ export interface operations {
                         name?: string;
                         description?: string | null;
                         /** @enum {string|null} */
-                        taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
+                        taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_10_CAP" | "AU_GST_0_INC" | "AU_GST_0_EXP" | "AU_GST_0_CAP" | "AU_GST_0_EXPORT" | "AU_GST_0_INPUT" | "AU_GST_0_NONE" | null;
                         mappedCode?: string | null;
                         id?: string;
                         clientKey?: string;
@@ -2971,7 +2971,7 @@ export interface operations {
                         isIncluded: boolean;
                         type?: string;
                         /** @enum {string|null} */
-                        taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_0_NONE" | "AU_GST_0_INPUT" | "AU_GST_0_EXPORT" | null;
+                        taxCode?: "NZ_GST_15_INC" | "NZ_GST_15_EXP" | "NZ_GST_0_NONE" | "NZ_GST_0_ZERO" | "AU_GST_10_INC" | "AU_GST_10_EXP" | "AU_GST_10_CAP" | "AU_GST_0_INC" | "AU_GST_0_EXP" | "AU_GST_0_CAP" | "AU_GST_0_EXPORT" | "AU_GST_0_INPUT" | "AU_GST_0_NONE" | null;
                         description?: string | null;
                         mappedCode?: string | null;
                         id?: string;
@@ -3109,6 +3109,7 @@ export interface operations {
                             type: string;
                             sourceType: string | null;
                             entityAccount: {
+                                isInterEntity: boolean;
                                 id: string;
                                 updatedAt?: string;
                                 reportCategoryReviewedAt?: string | null;
@@ -3133,7 +3134,6 @@ export interface operations {
                                 description: string | null;
                                 mappedCode: string | null;
                                 systemRole: string | null;
-                                isInterEntity: boolean;
                                 isExcluded?: boolean;
                                 /** @enum {string} */
                                 source?: "template" | "overridden" | "custom";
@@ -3286,6 +3286,7 @@ export interface operations {
                                 type: string;
                                 sourceType: string | null;
                                 entityAccount: {
+                                    isInterEntity: boolean;
                                     id: string;
                                     updatedAt?: string;
                                     reportCategoryReviewedAt?: string | null;
@@ -3310,7 +3311,6 @@ export interface operations {
                                     description: string | null;
                                     mappedCode: string | null;
                                     systemRole: string | null;
-                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
@@ -4108,6 +4108,7 @@ export interface operations {
                             type: string;
                             sourceType: string | null;
                             entityAccount: {
+                                isInterEntity: boolean;
                                 id: string;
                                 updatedAt?: string;
                                 reportCategoryReviewedAt?: string | null;
@@ -4132,7 +4133,6 @@ export interface operations {
                                 description: string | null;
                                 mappedCode: string | null;
                                 systemRole: string | null;
-                                isInterEntity: boolean;
                                 isExcluded?: boolean;
                                 /** @enum {string} */
                                 source?: "template" | "overridden" | "custom";
@@ -5212,6 +5212,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            isInterEntity: boolean;
                             id: string;
                             updatedAt?: string;
                             reportCategoryReviewedAt?: string | null;
@@ -5236,7 +5237,6 @@ export interface operations {
                             description: string | null;
                             mappedCode: string | null;
                             systemRole: string | null;
-                            isInterEntity: boolean;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -5620,6 +5620,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            isInterEntity: boolean;
                             id: string;
                             updatedAt?: string;
                             reportCategoryReviewedAt?: string | null;
@@ -5644,7 +5645,6 @@ export interface operations {
                             description: string | null;
                             mappedCode: string | null;
                             systemRole: string | null;
-                            isInterEntity: boolean;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -5737,6 +5737,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: {
+                            isInterEntity: boolean;
                             id: string;
                             updatedAt?: string;
                             reportCategoryReviewedAt?: string | null;
@@ -5761,7 +5762,6 @@ export interface operations {
                             description: string | null;
                             mappedCode: string | null;
                             systemRole: string | null;
-                            isInterEntity: boolean;
                             isExcluded?: boolean;
                             /** @enum {string} */
                             source?: "template" | "overridden" | "custom";
@@ -9621,9 +9621,13 @@ export interface operations {
                             id: string;
                             /** Format: date-time */
                             updatedAt: string;
-                            parentId: string | null;
                             /** Format: date-time */
                             createdAt: string;
+                            entityAccount: {
+                                name: string;
+                                code: string;
+                                id: string;
+                            };
                             journalId: string;
                             entityAccountId: string;
                             taxRateId: string;
@@ -9631,11 +9635,6 @@ export interface operations {
                             credit: string;
                             /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                             debit: string;
-                            entityAccount: {
-                                name: string;
-                                code: string;
-                                id: string;
-                            };
                             taxRate: {
                                 name: string;
                                 description: string | null;
@@ -9644,6 +9643,7 @@ export interface operations {
                                 /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
                                 rate: string;
                             };
+                            parentId: string | null;
                             accountVersion: number | null;
                             lineNumber: number;
                             /** @description Exact decimal serialized as a string. Use Decimal.js for arithmetic. */
@@ -10778,6 +10778,7 @@ export interface operations {
                                 type: string;
                                 sourceType: string | null;
                                 entityAccount: {
+                                    isInterEntity: boolean;
                                     id: string;
                                     updatedAt?: string;
                                     reportCategoryReviewedAt?: string | null;
@@ -10802,7 +10803,6 @@ export interface operations {
                                     description: string | null;
                                     mappedCode: string | null;
                                     systemRole: string | null;
-                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
@@ -11162,6 +11162,7 @@ export interface operations {
                                 type: string;
                                 sourceType: string | null;
                                 entityAccount: {
+                                    isInterEntity: boolean;
                                     id: string;
                                     updatedAt?: string;
                                     reportCategoryReviewedAt?: string | null;
@@ -11186,11 +11187,10 @@ export interface operations {
                                     description: string | null;
                                     mappedCode: string | null;
                                     systemRole: string | null;
-                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
-                                    isIncluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
+                                    isIncluded?: boolean;
                                 } | null;
                             };
                             merchant: {
@@ -11812,6 +11812,7 @@ export interface operations {
                                 type: string;
                                 sourceType: string | null;
                                 entityAccount: {
+                                    isInterEntity: boolean;
                                     id: string;
                                     updatedAt?: string;
                                     reportCategoryReviewedAt?: string | null;
@@ -11836,7 +11837,6 @@ export interface operations {
                                     description: string | null;
                                     mappedCode: string | null;
                                     systemRole: string | null;
-                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
@@ -11994,6 +11994,7 @@ export interface operations {
                                 type: string;
                                 sourceType: string | null;
                                 entityAccount: {
+                                    isInterEntity: boolean;
                                     id: string;
                                     updatedAt?: string;
                                     reportCategoryReviewedAt?: string | null;
@@ -12018,7 +12019,6 @@ export interface operations {
                                     description: string | null;
                                     mappedCode: string | null;
                                     systemRole: string | null;
-                                    isInterEntity: boolean;
                                     isExcluded?: boolean;
                                     /** @enum {string} */
                                     source?: "template" | "overridden" | "custom";
