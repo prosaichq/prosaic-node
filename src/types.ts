@@ -4256,6 +4256,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 taxAmountStated: boolean;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -4374,6 +4375,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 taxAmountStated: boolean;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -4485,6 +4487,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 taxAmountStated: boolean;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -4624,7 +4627,9 @@ export interface operations {
                         quantity: string;
                         unitPrice: string;
                         taxRate: string;
+                        id?: string;
                         entityAccountId?: string | null;
+                        dimensionOptionIds?: string[];
                         taxAmount?: string | null;
                     }[];
                 };
@@ -4688,6 +4693,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 taxAmountStated: boolean;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -4853,10 +4859,10 @@ export interface operations {
                     reference?: string | null;
                     notes?: string | null;
                     contactId?: string | null;
-                    fileId?: string | null;
-                    supplierInvoiceNumber?: string | null;
                     /** @enum {string} */
                     taxMode?: "TAX_EXCLUSIVE" | "TAX_INCLUSIVE" | "NO_TAX";
+                    fileId?: string | null;
+                    supplierInvoiceNumber?: string | null;
                     supplierName?: string;
                     dueDate?: string | null;
                     lines?: {
@@ -4865,7 +4871,9 @@ export interface operations {
                         quantity: string;
                         unitPrice: string;
                         taxRate: string;
+                        id?: string;
                         entityAccountId?: string | null;
+                        dimensionOptionIds?: string[];
                         taxAmount?: string | null;
                     }[];
                 };
@@ -4929,6 +4937,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 taxAmountStated: boolean;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -8423,6 +8432,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 position: number;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -8561,7 +8571,9 @@ export interface operations {
                         taxRateCode: string;
                         quantity: string;
                         unitPrice: string;
+                        id?: string;
                         entityAccountId?: string | null;
+                        dimensionOptionIds?: string[];
                         taxRate?: string;
                     }[];
                 };
@@ -8617,6 +8629,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 position: number;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -8696,7 +8709,9 @@ export interface operations {
                         taxRateCode: string;
                         quantity: string;
                         unitPrice: string;
+                        id?: string;
                         entityAccountId?: string | null;
+                        dimensionOptionIds?: string[];
                         taxRate?: string;
                     }[];
                 };
@@ -8752,6 +8767,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 position: number;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -8816,6 +8832,8 @@ export interface operations {
                         unitPrice: string;
                         taxRateCode: string;
                         entityAccountId: string;
+                        id?: string;
+                        dimensionOptionIds?: string[];
                         taxRate?: string;
                     }[];
                     bankAccountId?: string | null;
@@ -8880,6 +8898,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 position: number;
+                                dimensionOptionIds: string[];
                             }[];
                         };
                     };
@@ -12425,6 +12444,7 @@ export interface operations {
                                 amount: number;
                                 taxAmount: number;
                                 position: number;
+                                dimensionOptionIds: string[];
                             }[];
                         }[];
                         pagination: {
