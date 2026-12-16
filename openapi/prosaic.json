@@ -5370,6 +5370,12 @@
                               },
                               "taxAmountStated": {
                                 "type": "boolean"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -5383,7 +5389,8 @@
                               "taxRateCode",
                               "amount",
                               "taxAmount",
-                              "taxAmountStated"
+                              "taxAmountStated",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -5649,6 +5656,12 @@
                               },
                               "taxAmountStated": {
                                 "type": "boolean"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -5662,7 +5675,8 @@
                               "taxRateCode",
                               "amount",
                               "taxAmount",
-                              "taxAmountStated"
+                              "taxAmountStated",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -5927,6 +5941,12 @@
                               },
                               "taxAmountStated": {
                                 "type": "boolean"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -5940,7 +5960,8 @@
                               "taxRateCode",
                               "amount",
                               "taxAmount",
-                              "taxAmountStated"
+                              "taxAmountStated",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -6169,9 +6190,18 @@
                             "taxRate": {
                               "type": "string"
                             },
+                            "id": {
+                              "type": "string"
+                            },
                             "entityAccountId": {
                               "type": "string",
                               "nullable": true
+                            },
+                            "dimensionOptionIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "taxAmount": {
                               "type": "string",
@@ -6365,6 +6395,12 @@
                               },
                               "taxAmountStated": {
                                 "type": "boolean"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -6378,7 +6414,8 @@
                               "taxRateCode",
                               "amount",
                               "taxAmount",
-                              "taxAmountStated"
+                              "taxAmountStated",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -6821,14 +6858,6 @@
                     "type": "string",
                     "nullable": true
                   },
-                  "fileId": {
-                    "type": "string",
-                    "nullable": true
-                  },
-                  "supplierInvoiceNumber": {
-                    "type": "string",
-                    "nullable": true
-                  },
                   "taxMode": {
                     "type": "string",
                     "enum": [
@@ -6836,6 +6865,14 @@
                       "TAX_INCLUSIVE",
                       "NO_TAX"
                     ]
+                  },
+                  "fileId": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "supplierInvoiceNumber": {
+                    "type": "string",
+                    "nullable": true
                   },
                   "supplierName": {
                     "type": "string"
@@ -6864,9 +6901,18 @@
                         "taxRate": {
                           "type": "string"
                         },
+                        "id": {
+                          "type": "string"
+                        },
                         "entityAccountId": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "dimensionOptionIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "taxAmount": {
                           "type": "string",
@@ -7061,6 +7107,12 @@
                               },
                               "taxAmountStated": {
                                 "type": "boolean"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -7074,7 +7126,8 @@
                               "taxRateCode",
                               "amount",
                               "taxAmount",
-                              "taxAmountStated"
+                              "taxAmountStated",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -16238,6 +16291,12 @@
                               },
                               "position": {
                                 "type": "number"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -16250,7 +16309,8 @@
                               "entityAccountId",
                               "amount",
                               "taxAmount",
-                              "position"
+                              "position",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -16470,9 +16530,18 @@
                             "unitPrice": {
                               "type": "string"
                             },
+                            "id": {
+                              "type": "string"
+                            },
                             "entityAccountId": {
                               "type": "string",
                               "nullable": true
+                            },
+                            "dimensionOptionIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             },
                             "taxRate": {
                               "type": "string"
@@ -16636,6 +16705,12 @@
                               },
                               "position": {
                                 "type": "number"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -16648,7 +16723,8 @@
                               "entityAccountId",
                               "amount",
                               "taxAmount",
-                              "position"
+                              "position",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -16886,9 +16962,18 @@
                         "unitPrice": {
                           "type": "string"
                         },
+                        "id": {
+                          "type": "string"
+                        },
                         "entityAccountId": {
                           "type": "string",
                           "nullable": true
+                        },
+                        "dimensionOptionIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "taxRate": {
                           "type": "string"
@@ -17054,6 +17139,12 @@
                               },
                               "position": {
                                 "type": "number"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -17066,7 +17157,8 @@
                               "entityAccountId",
                               "amount",
                               "taxAmount",
-                              "position"
+                              "position",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -17194,6 +17286,15 @@
                         },
                         "entityAccountId": {
                           "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "dimensionOptionIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         },
                         "taxRate": {
                           "type": "string"
@@ -17399,6 +17500,12 @@
                               },
                               "position": {
                                 "type": "number"
+                              },
+                              "dimensionOptionIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
                               }
                             },
                             "required": [
@@ -17411,7 +17518,8 @@
                               "entityAccountId",
                               "amount",
                               "taxAmount",
-                              "position"
+                              "position",
+                              "dimensionOptionIds"
                             ],
                             "additionalProperties": false
                           }
@@ -27463,6 +27571,12 @@
                                 },
                                 "position": {
                                   "type": "number"
+                                },
+                                "dimensionOptionIds": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -27475,7 +27589,8 @@
                                 "entityAccountId",
                                 "amount",
                                 "taxAmount",
-                                "position"
+                                "position",
+                                "dimensionOptionIds"
                               ],
                               "additionalProperties": false
                             }

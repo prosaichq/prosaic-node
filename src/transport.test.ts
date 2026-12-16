@@ -9,6 +9,9 @@ import Prosaic, {
   type EntityAccountsCreateResponse,
   type EntityAccountsListResponse,
   type EntityAccountsUpdateResponse,
+  type BillsRetrieveResponse,
+  type InvoicesRetrieveResponse,
+  type InvoicesUpdateParams,
   type ReportsTrialBalanceParams,
   type TransactionsListResponse,
 } from './index.js';
@@ -163,6 +166,66 @@ describe('HTTP transport', () => {
       systemRole: string | null;
       isInterEntity: boolean;
     }>();
+  });
+
+  it('sends invoice line tags and line ids, and reads tags back on invoice and bill lines', async () => {
+    const line = {
+      id: 'line-1',
+      description: 'Rent',
+      quantity: '1',
+      unitPrice: '100',
+      taxRateCode: 'NZ_GST_15_EXP',
+    };
+    const client = new Prosaic('test-key', {
+      /**
+       * Echo the sent lines back as the server would, each with its tags.
+       *
+       * @example
+       * // PATCH /api/public/v1/entities/entity-1/invoices/invoice-1
+       * // Returns the invoice with dimensionOptionIds on each line.
+       */
+      fetch: async (input, init) => {
+        expect(new URL(String(input)).pathname).toBe(
+          '/api/public/v1/entities/entity-1/invoices/invoice-1',
+        );
+        expect(init?.method).toBe('PATCH');
+        expect(JSON.parse(String(init?.body))).toEqual({
+          lines: [
+            { ...line, dimensionOptionIds: ['option-1'] },
+            { ...line, id: 'line-2' },
+          ],
+        });
+        return json({
+          data: {
+            id: 'invoice-1',
+            lines: [
+              { id: 'line-3', dimensionOptionIds: ['option-1'] },
+              { id: 'line-4', dimensionOptionIds: ['option-2'] },
+            ],
+          },
+        });
+      },
+    });
+    // The second line sends only its id, so it keeps the tags it already has.
+    const params: InvoicesUpdateParams = {
+      lines: [
+        { ...line, dimensionOptionIds: ['option-1'] },
+        { ...line, id: 'line-2' },
+      ],
+    };
+
+    const { data } = await client.invoices.update('entity-1', 'invoice-1', params);
+
+    expect(data.lines.map((saved) => saved.dimensionOptionIds)).toEqual([
+      ['option-1'],
+      ['option-2'],
+    ]);
+    expectTypeOf<
+      InvoicesRetrieveResponse['data']['lines'][number]['dimensionOptionIds']
+    >().toEqualTypeOf<string[]>();
+    expectTypeOf<
+      BillsRetrieveResponse['data']['lines'][number]['dimensionOptionIds']
+    >().toEqualTypeOf<string[]>();
   });
 
   it('sends bearer auth, workspace overrides and comma-separated query filters while preserving the envelope', async () => {

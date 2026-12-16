@@ -2,6 +2,7 @@
 
 ## 0.1.0-alpha.9 (unreleased)
 
+- Invoice and bill lines return `dimensionOptionIds`, the dimension options each line is tagged with, from `invoices.list()`, `retrieve()`, `create()`, `createDraft()` and `update()`, and from `bills.retrieve()`, `create()`, `update()`, `hold()` and `release()`. Create and update accept `dimensionOptionIds` on each line, at most one option per dimension; list an entity's options with `dimensions.list()`. An update replaces every line: a line sent with its `id` and no tags keeps its tags, `[]` clears them, and on a tagged invoice or bill a line with neither is refused with `400`. Line ids change on every save, so read the document again before editing it. An archived option is refused when newly added.
 - Chart template account `taxCode` accepts every Australian tax rate, named as Xero AU names them: `AU_GST_10_CAP` (GST on Capital), `AU_GST_0_INC` (GST Free Income), `AU_GST_0_EXP` (GST Free Expenses) and `AU_GST_0_CAP` (GST Free Capital) join the existing codes in `charts.create()`, `charts.update()`, `charts.createAccount()`, `charts.updateAccount()` and `charts.retrieve()`. `AU_GST_0_EXPORT` is now GST Free Exports only; use `AU_GST_0_INC` or `AU_GST_0_EXP` for other GST-free sales and purchases.
 - `charts.updateAccount()` documentation no longer mentions parent-only classification writes, which the API no longer accepts.
 
